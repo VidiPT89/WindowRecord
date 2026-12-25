@@ -19,7 +19,6 @@ public struct RecordingMedia: @unchecked Sendable {
     public let rotation: Int
     public var hasSystemAudio: Bool { system != nil }
     public var hasMicrophone: Bool { microphone != nil }
-    public var hasCleanVoice: Bool { cleanMicrophone != nil }
 
     public static func open(_ project: Project, in packageURL: URL) async -> RecordingMedia {
         func clickSource() async -> Source? {

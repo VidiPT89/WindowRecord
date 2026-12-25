@@ -71,6 +71,32 @@ extension MediaTests { @Suite(.serialized) struct RecordingTests {
         #expect(package.loadEvents().clicks.count == 1)
     }
 
+    @Test func whatChangesDuringAPauseCountsWhenItGoesOn() async throws {
+        let folder = TempFolder()
+        let package = try RecordingPackage.create(named: "Pause", in: folder.url)
+        let writer = try RecordingWriter(package: package, project: Sample.project(), isOffline: true)
+        let size = Sample.project().pixelSize
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(nil, Int(size.width), Int(size.height), kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &made)
+        let frame = try #require(made)
+        writer.event(RecordedEvent(t: 0, kind: .move, point: CGPoint(x: 0.1, y: 0.1)), at: 99)
+        writer.screen(frame, at: 100)
+        writer.event(RecordedEvent(t: 0, kind: .stroke, stroke: Stroke(tool: .pen, color: RGB(1, 0, 0), width: 0.01, points: [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1)], times: [100.2, 100.4])), at: 100.2)
+        writer.pause(at: 101)
+        writer.event(RecordedEvent(t: 0, kind: .clear), at: 102)
+        writer.event(RecordedEvent(t: 0, kind: .down, point: CGPoint(x: 0.5, y: 0.5)), at: 102)
+        writer.event(RecordedEvent(t: 0, kind: .move, point: CGPoint(x: 0.5, y: 0.5)), at: 102)
+        writer.event(RecordedEvent(t: 0, kind: .move, point: CGPoint(x: 0.9, y: 0.9)), at: 103)
+        writer.resume(at: 105)
+        writer.screen(frame, at: 105.5)
+        _ = try await writer.finish(at: 106)
+        let track = package.loadEvents()
+        #expect(track.moves.map(\.p.x) == [0.1, 0.9])
+        #expect(track.moves.last?.t == 1)
+        #expect(track.clicks.isEmpty)
+        #expect(track.drawings.first?.end == 1)
+    }
+
     /// A screen that never changes sends one frame. The picture still has to last as long as the sound.
     @Test func aStillScreenAndAPause() async throws {
         let folder = TempFolder()

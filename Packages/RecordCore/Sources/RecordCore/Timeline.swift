@@ -43,10 +43,6 @@ public struct Timeline: Codable, Equatable, Sendable {
         segments = duration > 0 ? [Segment(start: 0, end: duration)] : []
     }
 
-    public var isUntouched: Bool {
-        trimStart == 0 && trimEnd == duration && segments.count <= 1 && segments.allSatisfy { !$0.isRemoved && $0.speed == 1 }
-    }
-
     // MARK: Looking up
 
     public var pieces: [Piece] {

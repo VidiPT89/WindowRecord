@@ -31,8 +31,7 @@ struct GeometryTests {
         let moved = CaptureGeometry(screenRect: CGRect(x: 400, y: 50, width: 800, height: 600))
         #expect(before.normalize(CGPoint(x: 300, y: 250)) == moved.normalize(CGPoint(x: 600, y: 200)))
         // Twice as wide in the same frame: it is scaled down and leaves the bottom half empty.
-        let rect = CaptureGeometry.fitted(content: CGSize(width: 1600, height: 600), in: CGSize(width: 800, height: 600))
-        #expect(rect == CGRect(x: 0, y: 0, width: 1, height: 0.5))
+        let rect = CGRect(x: 0, y: 0, width: 1, height: 0.5)
         let resized = CaptureGeometry(screenRect: CGRect(x: 0, y: 0, width: 1600, height: 600), frameRect: rect)
         #expect(resized.normalize(CGPoint(x: 1600, y: 600)) == CGPoint(x: 1, y: 0.5))
     }
@@ -110,7 +109,6 @@ struct AlignerTests {
 struct TimelineTests {
     @Test func splitsRemovesAndRestores() throws {
         var timeline = Timeline(duration: 10)
-        #expect(timeline.isUntouched)
         timeline.split(at: 4)
         timeline.split(at: 6)
         let tooClose = timeline.split(at: 6.05)

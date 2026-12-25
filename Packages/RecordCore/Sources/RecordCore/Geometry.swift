@@ -44,15 +44,6 @@ public struct CaptureGeometry: Codable, Equatable, Sendable {
         let y = (global.y - screenRect.minY) / screenRect.height
         return CGPoint(x: frameRect.minX + x * frameRect.width, y: frameRect.minY + y * frameRect.height)
     }
-
-    /// How content of `size` sits in a frame of `frame`, scaled to fit from the top left corner.
-    public static func fitted(content size: CGSize, in frame: CGSize) -> CGRect {
-        guard size.width > 0, size.height > 0, frame.width > 0, frame.height > 0 else {
-            return CGRect(x: 0, y: 0, width: 1, height: 1)
-        }
-        let scale = min(frame.width / size.width, frame.height / size.height)
-        return CGRect(x: 0, y: 0, width: size.width * scale / frame.width, height: size.height * scale / frame.height)
-    }
 }
 
 extension CGRect {

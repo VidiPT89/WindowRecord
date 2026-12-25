@@ -23,11 +23,8 @@ public protocol CaptureSource: AnyObject, Sendable {
 
 public struct RecordingStatus: Equatable, Sendable {
     public var elapsed: Double = 0
-    public var systemLevel: Double = 0
     public var microphoneLevel: Double = 0
     public var droppedFrames = 0
-    public var hasStarted = false
-    public var error: String?
 
     public init() {}
 }
@@ -57,8 +54,8 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
     private var system: SoundFile?
     private var microphone: SoundFile?
     private var events: FileHandle?
-    private var lastPointer: RecordedEvent?
-    private var geometry: RecordedEvent?
+    /// What happened before the start or during a pause, and still matters when the recording goes on.
+    private var held: [RecordedEvent] = []
     private var isClosed = false
     /// Which source decides when the recording starts.
     private let leader: Leader
@@ -92,8 +89,6 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
             return copy
         }
     }
-
-    public var isPaused: Bool { lock.withLock { clock.isPaused } }
 
     /// Time in the recording right now, or `nil` before it starts and during a pause.
     public func mediaTime(at host: Double) -> Double? { lock.withLock { clock.mediaTime(host) } }
@@ -133,9 +128,7 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
             }
             let file = isScreen ? screen : camera
             if isOffline { file?.waitUntilReady() }
-            if file?.append(frame, at: time) == false {
-                lock.withLock { status.droppedFrames += 1 }
-            }
+            if file?.append(frame, at: time) == false { lock.withLock { status.droppedFrames += 1 } }
             if isScreen { check(file) } else { beat(time) }
         }
         if isOffline { queue.sync(execute: work) } else { queue.async(execute: work) }
@@ -147,9 +140,7 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
         let level = AudioSamples.level(samples)
         queue.async { [self] in
             guard !isClosed else { return }
-            lock.withLock {
-                if track == .system { status.systemLevel = level } else { status.microphoneLevel = level }
-            }
+            if track == .microphone { lock.withLock { status.microphoneLevel = level } }
             if leader == .sound { start(at: host) }
             guard let time = mediaTime(at: host) else { return }
             var file = track == .system ? system : microphone
@@ -169,10 +160,7 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
     public func event(_ event: RecordedEvent, at host: Double) {
         queue.async { [self] in
             guard !isClosed else { return }
-            // Remembered so that the first frame already knows where the pointer and the window are.
-            if event.kind == .move { lastPointer = event }
-            if event.kind == .geometry { geometry = event }
-            guard let time = mediaTime(at: host) else { return }
+            guard let time = mediaTime(at: host) else { return hold(event) }
             var event = event
             event.t = time
             if var stroke = event.stroke {
@@ -200,7 +188,10 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
 
     public func pause(at host: Double) { lock.withLock { clock.pause(at: host) } }
 
-    public func resume(at host: Double) { lock.withLock { clock.resume(at: host) } }
+    public func resume(at host: Double) {
+        lock.withLock { clock.resume(at: host) }
+        queue.async { [self] in if !isClosed, let time = mediaTime(at: host) { writeHeld(at: time) } }
+    }
 
     /// Closes every file and returns the finished project.
     public func finish(at host: Double) async throws -> Project {
@@ -246,15 +237,24 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
         let isFirst = lock.withLock { () -> Bool in
             guard clock.zero == nil else { return false }
             clock.start(at: host)
-            status.hasStarted = true
             return true
         }
-        guard isFirst else { return }
-        for event in [geometry, lastPointer] {
-            guard var event else { continue }
-            event.t = 0
+        if isFirst { writeHeld(at: 0) }
+    }
+
+    /// Only the last of each kind counts. Clicks and keys are not kept: they belong to what is not recorded.
+    private func hold(_ event: RecordedEvent) {
+        guard [.move, .geometry, .cursor, .clear].contains(event.kind) else { return }
+        held.removeAll { $0.kind == event.kind }
+        held.append(event)
+    }
+
+    private func writeHeld(at time: Double) {
+        for var event in held {
+            event.t = time
             write(event)
         }
+        held = []
     }
 
     private func beat(_ time: Double) {
@@ -265,7 +265,6 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
 
     private func check(_ file: PictureFile?) {
         guard let message = file?.failure else { return }
-        lock.withLock { status.error = message }
         sourceEnded(.failed(message))
     }
 
@@ -334,7 +333,7 @@ private final class PictureFile: MediaFile, @unchecked Sendable {
     }
 
     /// False when the frame had to be dropped.
-    func append(_ frame: CVPixelBuffer, at time: Double) -> Bool {
+    @discardableResult func append(_ frame: CVPixelBuffer, at time: Double) -> Bool {
         guard writer?.status == .writing else { return false }
         if let lastTime, time - lastTime < 0.001 { return true }
         last = frame
@@ -348,8 +347,7 @@ private final class PictureFile: MediaFile, @unchecked Sendable {
     }
 
     func repeatLast(at time: Double) {
-        guard let last else { return }
-        _ = append(last, at: time)
+        if let last { append(last, at: time) }
     }
 
     /// Holds the last frame until the end, so picture and sound last the same.
@@ -359,7 +357,7 @@ private final class PictureFile: MediaFile, @unchecked Sendable {
             let time = end - 1 / Double(frameRate)
             if time > lastTime + 0.001 {
                 waitUntilReady()
-                _ = append(last, at: time)
+                append(last, at: time)
             }
         }
         input.markAsFinished()
