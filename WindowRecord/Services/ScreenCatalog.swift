@@ -102,7 +102,7 @@ final class ScreenCatalog {
         }
         isLoading = true
         defer { isLoading = false }
-        guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true) else { return }
+        guard let content = try? await withTimeLimit(8, { try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true) }) else { return }
         let own = ProcessInfo.processInfo.processIdentifier
         let usable = content.windows.filter { window in
             window.windowLayer == 0 && window.frame.width > 80 && window.frame.height > 60 && window.owningApplication != nil
@@ -147,7 +147,7 @@ final class ScreenCatalog {
         configuration.width = max(2, Int(size.width * scale))
         configuration.height = max(2, Int(size.height * scale))
         configuration.showsCursor = false
-        return try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+        return try? await withTimeLimit(4) { try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) }
     }
 
     private func loadDemo() {

@@ -7583,6 +7583,23 @@
         }
       }
     },
+    "macOS did not answer when the recording was starting. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS did not answer when the recording was starting. Try again."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS não respondeu ao iniciar a gravação. Tente de novo."
+          }
+        }
+      }
+    },
     "macOS has not allowed Input Monitoring yet.": {
       "extractionState": "manual",
       "localizations": {

@@ -19,6 +19,6 @@ enum StillCapture {
         }
         guard let subject else { return nil }
         let source = ScreenSource(subject, options: .init(frameRate: 60, systemAudio: false, hidesDesktopIcons: settings.hidesDesktopIcons, excludedApps: Set(settings.excludedApps)))
-        return try await source.still()
+        return try await withTimeLimit(8) { try await source.still() }
     }
 }

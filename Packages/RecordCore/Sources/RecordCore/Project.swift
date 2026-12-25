@@ -312,5 +312,6 @@ public enum RecordError: Error, Equatable, Sendable {
     case unsupportedFile
     case nothingToExport
     case gifTooLong
+    case noAnswer
     case cancelled
 }

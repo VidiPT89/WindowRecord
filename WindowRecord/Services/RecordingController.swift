@@ -154,7 +154,7 @@ final class RecordingController {
                 if let subject = subject(target) {
                     let made = ScreenSource(subject, options: ScreenSource.Options(frameRate: settings.frameRate, systemAudio: settings.systemAudio,
                                                                                     hidesDesktopIcons: settings.hidesDesktopIcons, excludedApps: Set(settings.excludedApps)))
-                    let (pixels, scale) = try await made.prepare()
+                    let (pixels, scale) = try await withTimeLimit(8) { try await made.prepare() }
                     if target != .camera, target != .audio {
                         project.pixelWidth = pixels.width
                         project.pixelHeight = pixels.height
@@ -176,7 +176,7 @@ final class RecordingController {
                 if hasMicrophone { microphone.send(to: writer) }
                 if target == .camera { camera.send(to: writer, asScreen: true) } else if hasCamera { camera.send(to: writer) }
             }
-            try await source?.start(into: writer)
+            if let source { try await withTimeLimit(8) { try await source.start(into: writer) } }
             if !isDemo, target.screenRect != nil {
                 let monitor = PointerMonitor(sink: writer, locate: Self.locator(target, source: screenSource))
                 monitor.start()
@@ -388,7 +388,7 @@ final class RecordingController {
         keys = nil
         camera.send(to: nil)
         microphone.send(to: nil)
-        await source?.stop()
+        if let source { try? await withTimeLimit(4) { await source.stop() } }
         source = nil
         camera.stop()
         microphone.stop()

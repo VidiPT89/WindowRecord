@@ -183,3 +183,15 @@ struct GainTests {
         #expect(curve.ramps.contains { abs($0.from - 0.8 * GainCurve.duckedLevel) < 0.001 })
     }
 }
+
+struct TimeLimitTests {
+    @Test func answersInTime() async throws {
+        #expect(try await withTimeLimit(5) { 7 } == 7)
+    }
+
+    @Test func givesUpOnSilence() async {
+        await #expect(throws: RecordError.noAnswer) {
+            try await withTimeLimit(0.1) { try await Task.sleep(for: .seconds(30)) }
+        }
+    }
+}
