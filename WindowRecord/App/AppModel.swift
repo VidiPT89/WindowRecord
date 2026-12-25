@@ -98,7 +98,11 @@ final class AppModel {
             try? await Task.sleep(for: .milliseconds(300))
             editor?.show(.opening)
         case "library": section = .library
-        case "editor": if let item = library.visible.first { edit(item) }
+        case "editor":
+            if let item = library.visible.first { edit(item) }
+            while let editor, !editor.isReady { try? await Task.sleep(for: .milliseconds(100)) }
+            // Where a zoom can be seen.
+            editor?.seek(to: 5)
         case "exports": library.visible.prefix(2).forEach(quickExport)
         case "exportSheet":
             if let item = library.visible.first { edit(item) }

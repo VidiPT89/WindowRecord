@@ -414,6 +414,13 @@ struct AppFlowTests {
 
 @Suite(.serialized) @MainActor
 struct SettingsTests {
+    @Test func captionsStartInTheLanguageOfTheApp() {
+        for language in AppLanguage.allCases {
+            let spoken = CaptionPanel.spoken(for: language)
+            #expect(CaptionPanel.languages.contains(spoken) && spoken.hasPrefix(language.rawValue))
+        }
+    }
+
     @Test func languageChangesAtOnce() {
         let language = LanguageManager.shared, before = language.language
         language.language = .portuguese

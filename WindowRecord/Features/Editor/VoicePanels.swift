@@ -29,7 +29,7 @@ struct CaptionPanel: View {
     @State private var isReplacing = false
     @FocusState private var focused: UUID?
 
-    private var language: String { settings.values.captionLanguage ?? LanguageManager.shared.locale.identifier(.bcp47) }
+    private var language: String { settings.values.captionLanguage ?? Self.spoken(for: LanguageManager.shared.language) }
 
     var body: some View {
         Heading(L("Captions"))
@@ -103,7 +103,10 @@ struct CaptionPanel: View {
         .background(isSelected ? Tokens.Palette.lens.opacity(0.14) : Tokens.Palette.text.opacity(0.05), in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
     }
 
-    private static let languages = ["pt-PT", "pt-BR", "en-US", "en-GB", "es-ES", "fr-FR", "de-DE", "it-IT"]
+    /// The app speaks "en", and the list has regions.
+    static func spoken(for language: AppLanguage) -> String { languages.first { $0.hasPrefix(language.rawValue) } ?? languages[0] }
+
+    static let languages = ["pt-PT", "pt-BR", "en-US", "en-GB", "es-ES", "fr-FR", "de-DE", "it-IT"]
 
     private static func name(of language: String) -> String {
         let name = LanguageManager.shared.locale.localizedString(forIdentifier: language) ?? language
