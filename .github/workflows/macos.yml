@@ -24,6 +24,7 @@ jobs:
             -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 
       - name: Test the app
+        timeout-minutes: 6
         run: |
           xcodebuild -project WindowRecord.xcodeproj -scheme WindowRecord \
             -destination 'platform=macOS' -only-testing:WindowRecordTests CODE_SIGN_IDENTITY=- test
