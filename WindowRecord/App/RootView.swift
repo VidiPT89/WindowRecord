@@ -96,8 +96,9 @@ private struct Hero: ViewModifier, @preconcurrency Animatable {
         GeometryReader { geometry in
             let whole = CGRect(origin: .zero, size: geometry.size)
             let start = frame ?? whole.insetBy(dx: whole.width * 0.06, dy: whole.height * 0.06)
-            let scaleX = 1 + (start.width / max(whole.width, 1) - 1) * amount
-            let scaleY = 1 + (start.height / max(whole.height, 1) - 1) * amount
+            let grown = CGFloat(amount)
+            let scaleX: CGFloat = 1 + (start.width / max(whole.width, 1) - 1) * grown
+            let scaleY: CGFloat = 1 + (start.height / max(whole.height, 1) - 1) * grown
             content
                 .frame(width: whole.width, height: whole.height)
                 .clipShape(RoundedRectangle(cornerRadius: 40 * amount, style: .continuous))

@@ -379,7 +379,8 @@ final class DrawingBoard {
 
         override func mouseDown(with event: NSEvent) {
             guard let controller else { return }
-            current = Stroke(tool: controller.tool, color: RecordingController.inks[controller.inkIndex], width: 5 / max(200, bounds.height), points: [place(event)], times: [event.timestamp])
+            let width = 5 / Double(max(200, bounds.height))
+            current = Stroke(tool: controller.tool, color: RecordingController.inks[controller.inkIndex], width: width, points: [place(event)], times: [event.timestamp])
         }
 
         override func mouseDragged(with event: NSEvent) {

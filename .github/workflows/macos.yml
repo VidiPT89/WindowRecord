@@ -26,6 +26,7 @@ jobs:
           swift --version
 
       - name: Test the engine
+        timeout-minutes: 10
         run: ./scripts/test.sh
 
       - name: Build the app
