@@ -143,14 +143,21 @@ struct BackdropTests {
 
 extension MediaTests { @Suite(.serialized) struct AddedSoundTests {
     private func tone(_ seconds: Double, _ level: Float, to url: URL) throws {
-        try ToneFile.write((0..<Int(seconds * 48_000)).map { Float(sin(2 * .pi * 440 * Double($0) / 48_000)) * level }, rate: 48_000, to: url)
+        let samples = (0..<Int(seconds * 48_000)).map { index -> Float in
+            let angle: Double = 2 * Double.pi * 440 * Double(index) / 48_000
+            return Float(sin(angle)) * level
+        }
+        try ToneFile.write(samples, rate: 48_000, to: url)
     }
 
     private func loudness(_ project: Project, _ package: RecordingPackage, _ name: String) async throws -> (Double, Double) -> Float {
         let url = package.url.deletingLastPathComponent().appendingPathComponent(name)
         try await Exporter.export(project, package: package, settings: ExportSettings(format: .m4a), to: url, renderer: testRenderer) { _ in }
         let wave = try #require(await Waveform.load(url))
-        return { from, to in wave.peaks.dropFirst(Int(from * Waveform.rate)).prefix(Int((to - from) * Waveform.rate)).max() ?? 0 }
+        return { from, to in
+            let first = Int(from * Waveform.rate), count = Int((to - from) * Waveform.rate)
+            return wave.peaks.dropFirst(first).prefix(count).max() ?? 0
+        }
     }
 
     @Test func theVoicePlaysAtItsMomentInPlaceOfTheOldOne() async throws {
@@ -160,14 +167,18 @@ extension MediaTests { @Suite(.serialized) struct AddedSoundTests {
         project.edits.audio.systemMuted = true
         project.edits.add(Narration(file: "voice.caf", start: 1.5, offset: 0.5, length: 0.6))
         let both = try await loudness(project, package, "voice.m4a")
-        #expect(abs(both(1.6, 2.0) - 0.84) < 0.04, "the old voice is still there")
+        let together: Float = both(1.6, 2.0)
+        #expect(together > 0.8 && together < 0.88, "the old voice is still there")
         project.edits.audio.narrationVolume = 0
         let muted = try await loudness(project, package, "muted.m4a")
-        #expect(muted(1.6, 2.0) < 0.5 && muted(0.7, 1.2) > 0.05, "a silent voice must not silence the other")
+        #expect(muted(1.6, 2.0) < 0.5)
+        #expect(muted(2.5, 2.9) > 0.05, "a silent voice must not silence the other")
         project.edits.audio.narrationVolume = 1
         project.edits.audio.microphoneMuted = true
         let alone = try await loudness(project, package, "alone.m4a")
-        #expect(alone(0, 1.4) < 0.01 && alone(2.2, 3) < 0.01 && alone(1.6, 2.0) > 0.5)
+        #expect(alone(0, 1.4) < 0.01)
+        #expect(alone(2.2, 3) < 0.01)
+        #expect(alone(1.6, 2.0) > 0.5)
     }
 
     @Test func theMusicFillsTheVideoAndGoesDownUnderAVoice() async throws {
@@ -182,11 +193,15 @@ extension MediaTests { @Suite(.serialized) struct AddedSoundTests {
         project.edits.music.fades = false
         project.edits.add(Narration(file: "voice.caf", start: 1.5, length: 1))
         let ducked = try await loudness(project, package, "ducked.m4a")
-        #expect(ducked(0.2, 1.1) > 0.4 && ducked(3.2, 3.9) > 0.4, "the song has to start over")
-        #expect(ducked(1.7, 2.3) < 0.2 && ducked(1.7, 2.3) > 0.05)
+        #expect(ducked(0.2, 1.1) > 0.4)
+        #expect(ducked(3.2, 3.9) > 0.4, "the song has to start over")
+        let under = ducked(1.7, 2.3)
+        #expect(under < 0.2 && under > 0.05)
         project.edits.music.fades = true
         project.edits.music.ducking = false
         let faded = try await loudness(project, package, "faded.m4a")
-        #expect(faded(0, 0.1) < 0.1 && faded(1.7, 1.95) > 0.4 && faded(3.9, 4) < 0.1)
+        #expect(faded(0, 0.1) < 0.1)
+        #expect(faded(1.7, 1.95) > 0.4)
+        #expect(faded(3.9, 4) < 0.1)
     }
 } }
