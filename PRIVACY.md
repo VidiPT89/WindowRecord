@@ -21,6 +21,10 @@ macOS asks before the app can use any of these, and you can take each one back a
 - **Camera** adds your picture. It is used only while the camera is on.
 - **Input Monitoring** is optional, and is used only if you turn on on-screen shortcuts.
 
+## Captions
+
+Captions are made on your Mac by the speech recognition of macOS. The sound is not sent anywhere. The first time you use a language, macOS itself may download that language from Apple; nothing about your recordings is part of that request. The clean voice is also made on your Mac, and is kept as one more file inside the recording.
+
 ## Keys on the screen
 
 On-screen shortcuts are off until you turn them on. Only key combinations such as `⌘S` and special keys such as Return or Escape are kept, inside the recording itself. Ordinary text you type is never stored, not even for a moment on disk.

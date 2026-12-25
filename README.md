@@ -26,6 +26,10 @@
 - ✅ Smooth cursor with adjustable size and click effects
 - ✅ Backgrounds, padding, rounded corners and shadows, with ready-made styles and your own
 - ✅ Timeline to trim, split, remove and speed up, with undo and automatic saving
+- ✅ Captions made on the Mac from what you say, editable, drawn on the video or saved as `.srt` (automatic ones need macOS 26)
+- ✅ Finds the pauses where nobody speaks and cuts the ones you choose, all at once
+- ✅ Clean voice that takes out the noise of the room, without touching the recorded sound
+- ✅ Text, arrows and frames added after recording, which follow the zoom
 - ✅ Cover sensitive details with a solid colour or a blur
 - ✅ Optional on-screen shortcuts: only key combinations and special keys, never typed text
 - ✅ Original, 16:9, 9:16, 1:1 and 4:3 formats
@@ -34,14 +38,14 @@
 - ✅ Recovery of a recording that was interrupted
 - ✅ Library with search, favourites, tags and previews that play under the pointer
 - ✅ Screenshots with the same backgrounds and styles
-- ✅ Menu bar companion and global shortcuts you can change
+- ✅ Menu bar companion, global shortcuts you can change and actions for the Shortcuts app
 - ✅ Guided setup, and a demo mode with sample recordings, clearly labelled
 - ✅ A short opening presentation, then straight into the app
 - ✅ Language in Settings: Português (PT-PT) and English, independent of the system language
 - ✅ Dark mode, Light mode and System mode, in Settings
 - ✅ Motion throughout, and a quiet interface while you record
 - ✅ VoiceOver labels, keyboard shortcuts and Reduce Motion support
-- ✅ Everything stays on the Mac: no accounts, no ads, no analytics and no network connections
+- ✅ Everything stays on the Mac: no accounts, no ads, no analytics, and the app makes no network connections
 
 ## 🛠️ Tech Stack
 
@@ -51,6 +55,7 @@
 | UI           | SwiftUI and AppKit                                  |
 | Capture      | ScreenCaptureKit and AVFoundation                   |
 | Rendering    | Metal and Core Image                                |
+| Captions     | Speech, on device                                   |
 | Architecture | Observation, with a UI-free recording engine        |
 | Engine       | Local Swift package                                 |
 | Storage      | Recording packages in the Movies folder, on device  |
@@ -80,7 +85,7 @@ On first launch, the setup guide explains what the app does and asks for **Scree
 
 Pick **Full Screen**, **Window**, **Area** or **App**, choose the sources and press **Record**. The floating bar pauses, adds markers, draws and finishes. When you stop, the recording opens in the editor with its zooms already in place.
 
-In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
+In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Captions** turns what you said into text you can correct, and **Sound** finds the pauses worth cutting and cleans the voice. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
 
 | Shortcut | Action            |
 | -------- | ----------------- |
@@ -99,7 +104,7 @@ Run the engine checks:
 ./scripts/test.sh
 ```
 
-They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, rendering, every export format, recovery, and that every user-facing string exists in both languages.
+They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, captions, pauses, rendering, every export format, recovery, and that every user-facing string exists in both languages.
 
 Run the Xcode unit and UI tests:
 
