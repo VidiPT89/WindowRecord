@@ -2,7 +2,10 @@
 
 /// Makes the picture, the sound and the pointer of a pretend recording. Nothing on the real screen is read.
 public final class DemoSource: CaptureSource, @unchecked Sendable {
+    public enum Picture: Sendable { case screen, camera, none }
+
     public struct Options: Sendable {
+        public var picture = Picture.screen
         public var scene: DemoScene
         public var camera: Bool
         public var microphone: Bool
@@ -19,6 +22,7 @@ public final class DemoSource: CaptureSource, @unchecked Sendable {
     }
 
     public static let pixelSize = CGSize(width: 1920, height: 1200)
+    public static let cameraSize = CGSize(width: 960, height: 720)
     static let audioRate = 48_000.0
 
     private let options: Options
@@ -26,7 +30,6 @@ public final class DemoSource: CaptureSource, @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.ividi.WindowRecord.demo", qos: .userInitiated)
     private var timer: (any DispatchSourceTimer)?
     private var started = 0.0
-    private var frame = 0
     private var audioFrame = 0
     private var last = 0.0
 
@@ -60,14 +63,17 @@ public final class DemoSource: CaptureSource, @unchecked Sendable {
 
     private func deliver(until now: Double, base: Double, to sink: any CaptureSink) {
         let time = now.truncatingRemainder(dividingBy: DemoScene.duration)
-        if let buffer = Self.screen(options.scene, at: time, size: size) { sink.screen(buffer, at: base + now) }
-        for event in options.scene.events(from: last > now ? 0 : last.truncatingRemainder(dividingBy: DemoScene.duration), to: time) {
-            sink.event(event, at: base + now - time + event.t)
+        switch options.picture {
+        case .screen: if let buffer = Self.screen(options.scene, at: time, size: size) { sink.screen(buffer, at: base + now) }
+        case .camera: if let buffer = Self.camera(at: now) { sink.screen(buffer, at: base + now) }
+        case .none: break
         }
+        if options.picture == .screen { for event in options.scene.events(from: min(last.truncatingRemainder(dividingBy: DemoScene.duration), time), to: time) {
+            sink.event(event, at: base + now - time + event.t)
+        } }
         if options.camera, let buffer = Self.camera(at: now) { sink.camera(buffer, at: base + now) }
         deliverSound(until: now, base: base, to: sink)
         last = now
-        frame += 1
     }
 
     private func deliverSound(until now: Double, base: Double, to sink: any CaptureSink) {
@@ -162,9 +168,25 @@ public final class DemoSource: CaptureSource, @unchecked Sendable {
         return context.makeImage()
     }
 
+    /// The demo screen as it moves, with its pointer. For showing what a demo recording is recording.
+    public static func drawScene(_ scene: DemoScene, in context: CGContext, size: CGSize, at time: Double) {
+        let time = time.truncatingRemainder(dividingBy: DemoScene.duration)
+        context.saveGState()
+        context.scaleBy(x: size.width / DemoScene.size.width, y: size.height / DemoScene.size.height)
+        scene.draw(in: context, at: time)
+        let pointer = scene.pointer(at: time)
+        if let arrow = CursorArt.make(.arrow, pixels: 96) {
+            let side = 44.0, tip = CursorArt.hotspot(.arrow)
+            context.translateBy(x: pointer.x - tip.x * side, y: pointer.y - tip.y * side + side)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(arrow, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        context.restoreGState()
+    }
+
     /// A simple figure that sways and blinks in place of a real camera.
     static func camera(at time: Double) -> CVPixelBuffer? {
-        buffer(CGSize(width: 960, height: 720)) { drawFigure(in: $0, at: time) }
+        buffer(cameraSize) { drawFigure(in: $0, at: time) }
     }
 
     public static func drawFigure(in context: CGContext, at time: Double) {
@@ -180,6 +202,11 @@ public final class DemoSource: CaptureSource, @unchecked Sendable {
         for x in [418.0, 542] { art.fill(CGRect(x: x - 9 + sway * 1.2, y: 322 + nod - blink / 2, width: 18, height: blink), RGB(hex: 0x2B1B22), corners: 9) }
         let talk = 8 + abs(sin(time * 7.3) * sin(time * 1.9)) * 24
         art.fill(CGRect(x: 446 + sway * 1.2, y: 396 + nod, width: 68, height: talk), RGB(hex: 0x7A2E2A), corners: 12)
+    }
+
+    /// How loud the pretend microphone is at a moment.
+    public static func microphoneLevel(at time: Double) -> Double {
+        AudioSamples.level((0..<960).map { sample(.microphone, at: time + Double($0) / audioRate) })
     }
 
     /// A quiet arpeggio for the system, and a hum with the rhythm of speech for the microphone.

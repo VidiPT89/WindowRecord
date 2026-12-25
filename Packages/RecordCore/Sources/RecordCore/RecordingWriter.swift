@@ -28,6 +28,8 @@ public struct RecordingStatus: Equatable, Sendable {
     public var droppedFrames = 0
     public var hasStarted = false
     public var error: String?
+
+    public init() {}
 }
 
 /// Writes a recording as it happens. Each source has its own file, so none can spoil another.

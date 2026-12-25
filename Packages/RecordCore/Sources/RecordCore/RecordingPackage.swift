@@ -9,7 +9,8 @@ public struct RecordingPackage: Hashable, Sendable {
     public static let fileExtension = "windowrecord"
     public let url: URL
 
-    public init(url: URL) { self.url = url }
+    /// The same folder always gives the same address, however it was reached.
+    public init(url: URL) { self.url = URL(fileURLWithPath: url.resolvingSymlinksInPath().path, isDirectory: true) }
 
     public var projectURL: URL { url.appendingPathComponent("project.json") }
     public var eventsURL: URL { url.appendingPathComponent("events.jsonl") }
