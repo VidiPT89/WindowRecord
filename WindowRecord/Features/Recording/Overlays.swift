@@ -123,14 +123,14 @@ struct FloatingBar: View {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(Tokens.Typography.captionStrong).foregroundStyle(Tokens.Palette.nightAmber)
                     .padding(.horizontal, Tokens.Space.m).padding(.vertical, Tokens.Space.s)
-                    .background(Tokens.Palette.night.opacity(0.94), in: Capsule())
+                    .background(Tokens.Palette.veil(0.94), in: Capsule())
             }
             HStack(spacing: Tokens.Space.xs) {
                 if let question { confirmation(question) } else { controls }
             }
             .padding(.horizontal, Tokens.Space.m)
             .frame(height: stays ? 48 : Tokens.Size.pill.height)
-            .background(Tokens.Palette.night.opacity(0.94), in: Capsule())
+            .background(Tokens.Palette.veil(0.94), in: Capsule())
             .overlay { Capsule().strokeBorder(.white.opacity(0.12)) }
             .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
             .saturation(isPaused ? 0.35 : 1)
@@ -229,7 +229,7 @@ struct FloatingBar: View {
         }
         .padding(.horizontal, Tokens.Space.m)
         .frame(height: 42)
-        .background(Tokens.Palette.night.opacity(0.94), in: Capsule())
+        .background(Tokens.Palette.veil(0.94), in: Capsule())
         .overlay { Capsule().strokeBorder(.white.opacity(0.12)) }
     }
 }

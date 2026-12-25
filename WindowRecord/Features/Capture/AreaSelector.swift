@@ -134,7 +134,7 @@ private struct AreaBar: View {
                 Button(L("Use this area")) { state.selector?.finish(confirmed: true) }.buttonStyle(PrimaryButtonStyle(tint: Tokens.Palette.nightRecord))
             }
             .padding(Tokens.Space.s)
-            .background(Tokens.Palette.night.opacity(0.95), in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
+            .background(Tokens.Palette.veil(0.95), in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
             .frame(maxWidth: .infinity)
         }
     }

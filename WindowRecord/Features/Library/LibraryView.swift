@@ -92,7 +92,7 @@ struct RecordingCard: View {
                     .overlay(alignment: .bottomTrailing) {
                         if item.project.kind != .image {
                             Text(Fmt.clock(item.project.outputDuration)).font(Tokens.Typography.captionStrong).monospacedDigit().foregroundStyle(Tokens.Palette.paper)
-                                .padding(.horizontal, Tokens.Space.s).padding(.vertical, 3).background(Tokens.Palette.night.opacity(0.8), in: Capsule()).padding(Tokens.Space.s)
+                                .padding(.horizontal, Tokens.Space.s).padding(.vertical, 3).background(Tokens.Palette.veil(0.8), in: Capsule()).padding(Tokens.Space.s)
                         }
                     }
                     .overlay(alignment: .topLeading) { if item.project.isDemo { DemoBadge().background(Tokens.Palette.surface, in: Capsule()).padding(Tokens.Space.s) } }

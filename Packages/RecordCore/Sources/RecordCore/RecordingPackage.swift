@@ -93,7 +93,7 @@ public struct RecordingPackage: Hashable, Sendable {
         let scale = 720 / max(full.width, full.height)
         let size = CGSize(width: ScreenCoordinates.even(full.width * scale), height: ScreenCoordinates.even(full.height * scale))
         let plan = ScenePlan(project: project, events: loadEvents(), packageURL: url)
-        guard let image = renderer.cgImage(plan, at: time, screen: CIImage(cgImage: frame), size: size) else { return }
+        guard let image = await renderer.picture(plan, at: time, screen: CIImage(cgImage: frame), size: size) else { return }
         try? Self.write(image, to: thumbnailURL, type: .jpeg)
     }
 

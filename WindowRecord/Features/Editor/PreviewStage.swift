@@ -93,7 +93,7 @@ private struct CropStage: View {
             Text(verbatim: "\(Int((area.width * pixels.width).rounded())) × \(Int((area.height * pixels.height).rounded()))")
                 .font(Tokens.Typography.captionStrong).monospacedDigit().foregroundStyle(Tokens.Palette.paper)
                 .padding(.horizontal, Tokens.Space.m).padding(.vertical, Tokens.Space.xs)
-                .background(Tokens.Palette.night.opacity(0.85), in: Capsule())
+                .background(Tokens.Palette.veil(0.85), in: Capsule())
                 .position(x: rect.midX, y: rect.midY).allowsHitTesting(false)
             ForEach(Self.handles) { handle in
                 let isCorner = handle.x != 0 && handle.y != 0
@@ -260,7 +260,7 @@ private struct StageOverlay: View {
     private func hint(_ text: String) -> some View {
         Text(text).font(Tokens.Typography.captionStrong).foregroundStyle(Tokens.Palette.paper)
             .padding(.horizontal, Tokens.Space.m).padding(.vertical, Tokens.Space.xs)
-            .background(Tokens.Palette.night.opacity(0.8), in: Capsule())
+            .background(Tokens.Palette.veil(0.8), in: Capsule())
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, Tokens.Space.s).allowsHitTesting(false)
     }
 

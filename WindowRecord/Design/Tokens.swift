@@ -1,14 +1,26 @@
 import AppKit
 import SwiftUI
 
+/// A colour for each appearance, with a stronger pair for people who ask the system for more contrast.
+struct Shade {
+    typealias Ink = (hex: UInt32, alpha: Double)
+    let light: Ink, dark: Ink, strongLight: Ink, strongDark: Ink
+
+    func color(isDark: Bool, isStrong: Bool) -> NSColor {
+        let ink = isDark ? (isStrong ? strongDark : dark) : (isStrong ? strongLight : light)
+        return NSColor(hex: ink.hex, alpha: ink.alpha)
+    }
+}
+
 extension Color {
-    /// A colour that changes with the appearance of the window it is drawn in.
-    init(light: UInt32, dark: UInt32, lightAlpha: Double = 1, darkAlpha: Double = 1) {
+    /// Changes with the appearance of the window it is drawn in.
+    init(_ shade: Shade) {
         self.init(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return NSColor(hex: isDark ? dark : light, alpha: isDark ? darkAlpha : lightAlpha)
+            shade.color(isDark: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua, isStrong: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
         })
     }
+
+    init(light: UInt32, dark: UInt32) { self.init(Shade(light: (light, 1), dark: (dark, 1), strongLight: (light, 1), strongDark: (dark, 1))) }
 
     init(hex: UInt32, alpha: Double = 1) { self.init(nsColor: NSColor(hex: hex, alpha: alpha)) }
 }
@@ -27,8 +39,9 @@ enum Tokens {
         static let raised = Color(light: 0xFFFFFF, dark: 0x24222B)
         static let well = Color(light: 0xEDE9E4, dark: 0x131218)
         static let text = Color(light: 0x17151C, dark: 0xF5F3F0)
-        static let secondary = Color(light: 0x56525F, dark: 0xB1ACBA)
-        static let stroke = Color(light: 0x17151C, dark: 0xFFFFFF, lightAlpha: 0.1, darkAlpha: 0.1)
+        static let secondaryShade = Shade(light: (0x56525F, 1), dark: (0xB1ACBA, 1), strongLight: (0x2B2832, 1), strongDark: (0xE4E0EA, 1))
+        static let secondary = Color(secondaryShade)
+        static let stroke = Color(Shade(light: (0x17151C, 0.1), dark: (0xFFFFFF, 0.1), strongLight: (0x17151C, 0.6), strongDark: (0xFFFFFF, 0.6)))
         /// Only for recording and for the brand.
         static let record = Color(light: 0xD93A2B, dark: 0xFF5A47)
         static let amber = Color(light: 0xA86200, dark: 0xFFB04A)
@@ -37,6 +50,10 @@ enum Tokens {
         static let onAccent = Color(light: 0xFFFFFF, dark: 0x17151C)
         /// The opening, the overlays and the floating bar are dark in both modes.
         static let night = Color(hex: 0x0F0E13)
+        /// What floats over a picture: solid for people who ask the system for less transparency.
+        static func veil(_ opacity: Double) -> Color {
+            NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? night : night.opacity(opacity)
+        }
         static let nightRaised = Color(hex: 0x24222B)
         static let paper = Color(hex: 0xF5F3F0)
         static let paperSoft = Color(hex: 0xB1ACBA)

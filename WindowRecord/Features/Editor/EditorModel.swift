@@ -268,8 +268,7 @@ final class EditorModel {
         Task {
             isPictureStale = false
             let plan = plan, size = previewSize
-            let source = source
-            still = await Task.detached(priority: .userInitiated) { SceneRenderer.shared.cgImage(plan, at: 0, screen: source, size: size) }.value
+            still = await SceneRenderer.shared.picture(plan, at: 0, screen: source, size: size)
         }
     }
 
@@ -285,8 +284,7 @@ final class EditorModel {
             return try? await generator.image(at: CMTime(seconds: min(position, max(0, scene.duration - 0.02)), preferredTimescale: 60_000)).image
         }
         guard let source else { return nil }
-        let picture = source
-        return await Task.detached(priority: .userInitiated) { SceneRenderer.shared.cgImage(plan, at: 0, screen: picture, size: size) }.value
+        return await SceneRenderer.shared.picture(plan, at: 0, screen: source, size: size)
     }
 
     /// Saves what is being seen in the folder of the exports.

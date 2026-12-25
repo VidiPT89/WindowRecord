@@ -62,6 +62,11 @@ public final class SceneRenderer: @unchecked Sendable {
         return result.cropped(to: canvas)
     }
 
+    /// The same picture, drawn away from the threads that tasks share: drawing makes its thread wait.
+    public func picture(_ plan: ScenePlan, at time: Double, screen: CIImage?, size: CGSize) async -> CGImage? {
+        try? await runBlocking { _ in self.cgImage(plan, at: time, screen: screen, size: size) }
+    }
+
     public func cgImage(_ plan: ScenePlan, at time: Double, screen: CIImage?, camera: CIImage? = nil, size: CGSize) -> CGImage? {
         context.createCGImage(image(plan, at: time, screen: screen, camera: camera, size: size), from: CGRect(origin: .zero, size: size),
                               format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)

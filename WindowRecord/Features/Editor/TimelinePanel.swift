@@ -219,7 +219,7 @@ private struct ClipTrack: View {
             RoundedRectangle(cornerRadius: Tokens.Radius.small).strokeBorder(isSelected ? Tokens.Palette.lens : Tokens.Palette.stroke, lineWidth: isSelected ? 2.5 : 1)
             if segment.speed != 1, !segment.isRemoved {
                 Text("\(Fmt.number(segment.speed, digits: 2))×").font(Tokens.Typography.captionStrong).foregroundStyle(Tokens.Palette.paper).padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Tokens.Palette.night.opacity(0.75), in: Capsule()).padding(4)
+                    .background(Tokens.Palette.veil(0.75), in: Capsule()).padding(4)
             }
         }
         .frame(width: max(2, CGFloat(segment.length) * perSecond - 1), height: Tokens.Size.clipTrack)

@@ -64,4 +64,31 @@ extension AppFlowTests {
             await check("settings \(tab)", atLeast: 1)
         }
     }
+
+    /// Text keeps its contrast in every appearance, and gains some when the system asks for it.
+    @Test func moreContrastWhenAsked() throws {
+        func light(_ color: Color, in name: NSAppearance.Name) throws -> Double {
+            var parts: [Double] = []
+            try #require(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
+                if let color = NSColor(color).usingColorSpace(.sRGB) { parts = [color.redComponent, color.greenComponent, color.blueComponent].map(Double.init) }
+            }
+            try #require(parts.count == 3)
+            let linear = parts.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        func contrast(_ front: Color, _ back: Color, _ name: NSAppearance.Name) throws -> Double {
+            let pair = [try light(front, in: name), try light(back, in: name)].sorted()
+            return (pair[1] + 0.05) / (pair[0] + 0.05)
+        }
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            for back in [Tokens.Palette.background, Tokens.Palette.surface, Tokens.Palette.well] {
+                #expect(try contrast(Tokens.Palette.text, back, name) >= 7)
+                #expect(try contrast(Tokens.Palette.secondary, back, name) >= 4.5)
+            }
+        }
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let strong = Color(nsColor: Tokens.Palette.secondaryShade.color(isDark: name == .darkAqua, isStrong: true))
+            #expect(try contrast(strong, Tokens.Palette.background, name) >= 10)
+        }
+    }
 }

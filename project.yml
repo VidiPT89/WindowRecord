@@ -9,8 +9,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.3.0"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: 1.3.1
+    CURRENT_PROJECT_VERSION: 5
     # Put your Apple team ID here (a free personal team is enough), then run `xcodegen generate`.
     # With a stable identity macOS remembers the screen recording permission between builds; ad hoc signing forgets it.
     DEVELOPMENT_TEAM: ""
