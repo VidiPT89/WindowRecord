@@ -1,0 +1,142 @@
+<p align="center"><img src="docs/icon.png" width="160" alt="WindowRecord app icon"></p>
+
+# 🎬 WindowRecord
+
+> Record your screen and get a video worth sharing. A native screen recorder for macOS that zooms in where you click, smooths the cursor and never touches the original recording.
+
+[![Report Bug](https://img.shields.io/badge/Report-Bug-red)](https://github.com/VidiPT89/WindowRecord/issues) [![Request Feature](https://img.shields.io/badge/Request-Feature-blue)](https://github.com/VidiPT89/WindowRecord/issues) [![macOS](https://github.com/VidiPT89/WindowRecord/actions/workflows/macos.yml/badge.svg)](https://github.com/VidiPT89/WindowRecord/actions/workflows/macos.yml)
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="49%" alt="Home with the capture modes and the sources">
+  <img src="docs/screenshots/recording.png" width="49%" alt="Floating bar and camera bubble while recording">
+  <img src="docs/screenshots/editor.png" width="49%" alt="Editor with the preview and the timeline">
+  <img src="docs/screenshots/library.png" width="49%" alt="Library with every recording">
+</p>
+
+## ✨ Features
+
+- ✅ Record the full screen, a window, an area or every window of one app
+- ✅ Camera only and audio only recordings
+- ✅ System audio and microphone on separate tracks, with a live level meter
+- ✅ Camera bubble recorded on its own, so its place, shape and size can change later
+- ✅ Area selector with a magnifier, exact size in pixels, fixed ratios and snapping to windows
+- ✅ Floating bar with pause, restart, markers and drawing, which never shows up in the video
+- ✅ Draw on the screen while recording: pen, arrow, rectangle and spotlight, all removable afterwards
+- ✅ Automatic zoom where you click, plus manual zooms you aim on the picture
+- ✅ Smooth cursor with adjustable size and click effects
+- ✅ Backgrounds, padding, rounded corners and shadows, with ready-made styles and your own
+- ✅ Timeline to trim, split, remove and speed up, with undo and automatic saving
+- ✅ Cover sensitive details with a solid colour or a blur
+- ✅ Optional on-screen shortcuts: only key combinations and special keys, never typed text
+- ✅ Original, 16:9, 9:16, 1:1 and 4:3 formats
+- ✅ Export to MP4, MOV, GIF and M4A, up to 4K at 60 fps, in a background queue
+- ✅ The original recording is never changed
+- ✅ Recovery of a recording that was interrupted
+- ✅ Library with search, favourites, tags and previews that play under the pointer
+- ✅ Screenshots with the same backgrounds and styles
+- ✅ Menu bar companion and global shortcuts you can change
+- ✅ Guided setup, and a demo mode with sample recordings, clearly labelled
+- ✅ A short opening presentation, then straight into the app
+- ✅ Language in Settings: Português (PT-PT) and English, independent of the system language
+- ✅ Dark mode, Light mode and System mode, in Settings
+- ✅ Motion throughout, and a quiet interface while you record
+- ✅ VoiceOver labels, keyboard shortcuts and Reduce Motion support
+- ✅ Everything stays on the Mac: no accounts, no ads, no analytics and no network connections
+
+## 🛠️ Tech Stack
+
+| Category     | Technology                                          |
+| ------------ | --------------------------------------------------- |
+| Language     | Swift 6, with strict concurrency                    |
+| UI           | SwiftUI and AppKit                                  |
+| Capture      | ScreenCaptureKit and AVFoundation                   |
+| Rendering    | Metal and Core Image                                |
+| Architecture | Observation, with a UI-free recording engine        |
+| Engine       | Local Swift package                                 |
+| Storage      | Recording packages in the Movies folder, on device  |
+| Project      | XcodeGen                                            |
+| Min. macOS   | 14.0 (Sonoma), Apple silicon and Intel              |
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- macOS 14+ with Xcode 16+
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) only if you change `project.yml` (`brew install xcodegen`)
+
+### Installation
+
+```bash
+git clone https://github.com/VidiPT89/WindowRecord.git
+cd WindowRecord
+open WindowRecord.xcodeproj
+```
+
+Set your own team in `DEVELOPMENT_TEAM` in `project.yml` (then `xcodegen generate`) or under Signing & Capabilities; a free personal team is enough. Without one, macOS may ask for the screen recording permission again after each build. Select the `WindowRecord` scheme and run with `⌘R`.
+
+## 📖 Usage
+
+On first launch, the setup guide explains what the app does and asks for **Screen Recording** in System Settings, or lets you look around in **Demo mode** first. The microphone and the camera are asked for only when you turn them on.
+
+Pick **Full Screen**, **Window**, **Area** or **App**, choose the sources and press **Record**. The floating bar pauses, adds markers, draws and finishes. When you stop, the recording opens in the editor with its zooms already in place.
+
+In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
+
+| Shortcut | Action            |
+| -------- | ----------------- |
+| `⌥⌘R`    | Start or finish   |
+| `⌥⌘P`    | Pause or resume   |
+| `⌥⌘M`    | Add a marker      |
+| `⌥⌘D`    | Draw on screen    |
+
+**Settings** is where you choose Português (PT-PT) or English, Dark, Light or System appearance, the recording quality, the shortcuts and the export defaults, and open the [privacy policy](PRIVACY.md): the app collects no data.
+
+## 🧪 Testing
+
+Run the engine checks:
+
+```bash
+./scripts/test.sh
+```
+
+They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, rendering, every export format, recovery, and that every user-facing string exists in both languages.
+
+Run the Xcode unit and UI tests:
+
+```bash
+xcodebuild test -project WindowRecord.xcodeproj -scheme WindowRecord \
+  -destination 'platform=macOS'
+```
+
+The UI tests start the app with `-uiTesting`, which uses the demo source, a clean store in English, and skips the opening presentation. They drive the real pointer, so leave the Mac alone while they run.
+
+Build the app:
+
+```bash
+xcodebuild -project WindowRecord.xcodeproj -scheme WindowRecord \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+`./scripts/build-app.sh` builds the Release app into `build/WindowRecord.app`, signed to run on your own Mac. Sharing it with other Macs needs a Developer ID signature and notarization, which this repository does not set up.
+
+The screenshots above come from the app itself, in demo mode: `./scripts/screenshots.sh` builds it and takes them again.
+
+## 📄 License
+
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.
+
+## 👨‍💻 Author
+
+**David Arsénio Martins**
+
+🌐 Website: [ividi.dev](https://ividi.dev/)
+🐙 GitHub: [@VidiPT89](https://github.com/VidiPT89/)
+
+## 🤝 Contributing
+
+Issues and feature requests are welcome on the [issues page](https://github.com/VidiPT89/WindowRecord/issues).
+
+---
+
+<p align="center">Developed by <a href="https://ividi.dev/">David Arsénio Martins</a></p>
+<p align="center">If you like this project, consider giving it a ⭐</p>
