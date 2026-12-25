@@ -145,6 +145,17 @@ extension CameraSettings.Shape {
 }
 
 @MainActor
+extension CameraSettings.Backdrop {
+    var title: String {
+        switch self {
+        case .keep: L("As it is")
+        case .blur: L("Blurred")
+        case .remove: L("Removed")
+        }
+    }
+}
+
+@MainActor
 extension DrawingTool {
     var title: String {
         switch self {

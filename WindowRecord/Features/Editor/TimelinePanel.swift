@@ -15,11 +15,18 @@ struct TimelinePanel: View {
     private var hasDrawings: Bool { !editor.events.drawings.isEmpty }
     private var tracksHeight: CGFloat {
         let edits = editor.edits
-        let extra = [editor.hasPicture, hasCamera, hasDrawings, !edits.captions.isEmpty].filter { $0 }.count + textRows.count + coverRows.count
+        let extra = [editor.hasPicture, hasCamera, hasDrawings, !edits.captions.isEmpty].filter { $0 }.count + textRows.count + coverRows.count + voiceRows.count
         return Self.ruler + Tokens.Space.xs + Tokens.Size.clipTrack + CGFloat(extra) * (Tokens.Size.track + Tokens.Space.xs)
     }
     private var textRows: Rows { Rows(editor.edits.annotations.map { ($0.start, $0.end) }) }
     private var coverRows: Rows { Rows(editor.edits.redactions.map { ($0.start, $0.end) }) }
+    private var voices: [BlockItem] {
+        editor.edits.narrations.enumerated().map { index, voice in
+            let reach = editor.timeline.reach(of: voice)
+            return BlockItem(id: voice.id, start: reach.lowerBound, end: reach.upperBound, title: editor.timeline.span(of: voice) == nil ? L("Not heard") : L("Voice %lld", index + 1), selection: .narration(voice.id))
+        }
+    }
+    private var voiceRows: Rows { Rows(voices.map { ($0.start, $0.end) }) }
     private var hasCamera: Bool { editor.project.media.camera != nil }
 
     var body: some View {
@@ -31,6 +38,7 @@ struct TimelinePanel: View {
                     if editor.hasPicture { label("plus.magnifyingglass", L("Zoom")).frame(height: Tokens.Size.track) }
                     if hasCamera { label("video", L("Camera")).frame(height: Tokens.Size.track) }
                     if hasDrawings { label("scribble", L("Drawings")).frame(height: Tokens.Size.track) }
+                    if !editor.edits.narrations.isEmpty { label("mic", L("Voice-over")).frame(height: voiceRows.height) }
                     if !editor.edits.captions.isEmpty { label("captions.bubble", L("Captions")).frame(height: Tokens.Size.track) }
                     if !editor.edits.annotations.isEmpty { label("textformat", L("Text and arrows")).frame(height: textRows.height) }
                     if !editor.edits.redactions.isEmpty { label("eye.slash", L("Hidden parts")).frame(height: coverRows.height) }
@@ -61,6 +69,13 @@ struct TimelinePanel: View {
                                 .frame(height: Tokens.Size.track)
                             }
                             if hasDrawings { DrawingTrack(editor: editor, perSecond: perSecond).frame(height: Tokens.Size.track) }
+                            if !editor.edits.narrations.isEmpty {
+                                BlockTrack(editor: editor, perSecond: perSecond, items: voices, tint: Tokens.Palette.success, name: L("Voice-over"), rows: voiceRows, stretches: false) { id, start, _, edits in
+                                    guard let index = edits.narrations.firstIndex(where: { $0.id == id }) else { return }
+                                    edits.narrations[index].start = start
+                                }
+                                .frame(height: voiceRows.height)
+                            }
                             if !editor.edits.captions.isEmpty {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.captions.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.text, selection: .caption($0.id)) },
                                            tint: Tokens.Palette.lens, name: L("Caption")) { id, start, end, edits in
@@ -130,7 +145,7 @@ struct TimelinePanel: View {
     static func snap(_ time: Double, editor: EditorModel, perSecond: CGFloat, ignoring id: UUID? = nil) -> Double {
         let edits = editor.edits
         var edges = [0, editor.duration, editor.playhead, edits.timeline.trimStart, edits.timeline.trimEnd] + editor.flags + edits.timeline.segments.map(\.start)
-        for (blockID, start, end) in edits.zooms.map({ ($0.id, $0.start, $0.end) }) + edits.cameraBlocks.map({ ($0.id, $0.start, $0.end) }) + edits.redactions.map({ ($0.id, $0.start, $0.end) }) + edits.captions.map({ ($0.id, $0.start, $0.end) }) + edits.annotations.map({ ($0.id, $0.start, $0.end) }) where blockID != id {
+        for (blockID, start, end) in edits.zooms.map({ ($0.id, $0.start, $0.end) }) + edits.cameraBlocks.map({ ($0.id, $0.start, $0.end) }) + edits.redactions.map({ ($0.id, $0.start, $0.end) }) + edits.captions.map({ ($0.id, $0.start, $0.end) }) + edits.annotations.map({ ($0.id, $0.start, $0.end) }) + edits.narrations.map({ ($0.id, $0.start, edits.timeline.reach(of: $0).upperBound) }) where blockID != id {
             edges += [start, end]
         }
         let reach = 7 / Double(perSecond)
@@ -372,12 +387,14 @@ private struct BlockTrack: View {
     let name: String
     /// Only for blocks that can share the same moment.
     let rows: Rows?
+    /// A voice has the length it was said in.
+    let stretches: Bool
     let update: (UUID, Double, Double, inout Edits) -> Void
     var create: ((Double) -> Void)?
     @State private var origin: BlockItem?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(editor: EditorModel, perSecond: CGFloat, items: [BlockItem], tint: Color, name: String, rows: Rows? = nil,
+    init(editor: EditorModel, perSecond: CGFloat, items: [BlockItem], tint: Color, name: String, rows: Rows? = nil, stretches: Bool = true,
          update: @escaping (UUID, Double, Double, inout Edits) -> Void, create: ((Double) -> Void)? = nil) {
         self.editor = editor
         self.perSecond = perSecond
@@ -385,6 +402,7 @@ private struct BlockTrack: View {
         self.tint = tint
         self.name = name
         self.rows = rows
+        self.stretches = stretches
         self.update = update
         self.create = create
     }
@@ -411,8 +429,8 @@ private struct BlockTrack: View {
         .frame(width: width, height: Tokens.Size.track)
         .contentShape(Rectangle())
         .gesture(drag(item, start: true, end: true))
-        .overlay(alignment: .leading) { edge(item, isStart: true) }
-        .overlay(alignment: .trailing) { edge(item, isStart: false) }
+        .overlay(alignment: .leading) { if stretches { edge(item, isStart: true) } }
+        .overlay(alignment: .trailing) { if stretches { edge(item, isStart: false) } }
         .offset(x: CGFloat(item.start) * perSecond, y: CGFloat(row) * (Tokens.Size.track + Tokens.Space.xs))
         .onTapGesture { select(item) }
         .accessibilityElement()

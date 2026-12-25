@@ -953,6 +953,23 @@
         }
       }
     },
+    "As it is": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As it is"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como está"
+          }
+        }
+      }
+    },
     "Audio": {
       "extractionState": "manual",
       "localizations": {
@@ -1136,6 +1153,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desfoque"
+          }
+        }
+      }
+    },
+    "Blurred": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blurred"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desfocado"
           }
         }
       }
@@ -1412,6 +1446,23 @@
         }
       }
     },
+    "Change…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mudar…"
+          }
+        }
+      }
+    },
     "Chapter %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -1476,6 +1527,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolher um logótipo…"
+          }
+        }
+      }
+    },
+    "Choose a song…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a song…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher uma música…"
           }
         }
       }
@@ -1799,6 +1867,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Limpar a lista"
+          }
+        }
+      }
+    },
+    "Click one on the timeline to move it or remove it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click one on the timeline to move it or remove it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique numa na linha de tempo para a mover ou remover."
           }
         }
       }
@@ -2496,6 +2581,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Concluído"
+          }
+        }
+      }
+    },
+    "Done on this Mac, in the finished video. The recorded camera still shows the room.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done on this Mac, in the finished video. The recorded camera still shows the room."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito neste Mac, no vídeo final. A câmara gravada continua a mostrar o espaço."
           }
         }
       }
@@ -3622,6 +3724,23 @@
         }
       }
     },
+    "Hear the video while you speak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hear the video while you speak"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvir o vídeo enquanto fala"
+          }
+        }
+      }
+    },
     "Hidden": {
       "extractionState": "manual",
       "localizations": {
@@ -3975,6 +4094,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aparece aqui e nas Definições"
+          }
+        }
+      }
+    },
+    "It plays under the whole video, and starts over if the video is longer. Use only music you have the right to use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It plays under the whole video, and starts over if the video is longer. Use only music you have the right to use."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca por baixo do vídeo todo e recomeça se o vídeo for mais longo. Use só música que tenha o direito de usar."
           }
         }
       }
@@ -4421,6 +4557,23 @@
         }
       }
     },
+    "Lower the music while someone speaks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower the music while someone speaks"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar a música enquanto alguém fala"
+          }
+        }
+      }
+    },
     "MP4 in 1080p. Opens anywhere.": {
       "extractionState": "manual",
       "localizations": {
@@ -4672,6 +4825,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mover para o Lixo"
+          }
+        }
+      }
+    },
+    "Music": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Música"
           }
         }
       }
@@ -4961,6 +5131,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhum"
+          }
+        }
+      }
+    },
+    "Not heard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not heard"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não se ouve"
           }
         }
       }
@@ -5849,6 +6036,23 @@
         }
       }
     },
+    "Record from here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record from here"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravar a partir daqui"
+          }
+        }
+      }
+    },
     "Record something short, click here and there, and see what comes out. You finish with the red button or with %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -5981,6 +6185,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "A gravação começa em %lld"
+          }
+        }
+      }
+    },
+    "Recording your voice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording your voice"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A gravar a sua voz"
           }
         }
       }
@@ -6138,6 +6359,23 @@
         }
       }
     },
+    "Remove the music": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the music"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover a música"
+          }
+        }
+      }
+    },
     "Remove this caption": {
       "extractionState": "manual",
       "localizations": {
@@ -6236,6 +6474,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remover este troço"
+          }
+        }
+      }
+    },
+    "Remove this voice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this voice"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover esta voz"
           }
         }
       }
@@ -7107,6 +7362,23 @@
         }
       }
     },
+    "Silence the recorded voice under it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silence the recorded voice under it"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calar a voz original por baixo"
+          }
+        }
+      }
+    },
     "Silent and looping, up to a minute.": {
       "extractionState": "manual",
       "localizations": {
@@ -7260,6 +7532,23 @@
         }
       }
     },
+    "Speak while the video plays. Recording again over a sentence replaces only that sentence.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speak while the video plays. Recording again over a sentence replaces only that sentence."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fale enquanto o vídeo passa. Gravar de novo por cima de uma frase substitui só essa frase."
+          }
+        }
+      }
+    },
     "Speed": {
       "extractionState": "manual",
       "localizations": {
@@ -7358,6 +7647,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recomeçar"
+          }
+        }
+      }
+    },
+    "Start and end gently": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start and end gently"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começar e acabar suavemente"
           }
         }
       }
@@ -7481,6 +7787,23 @@
         }
       }
     },
+    "Starts in %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts in %lld"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começa em %lld"
+          }
+        }
+      }
+    },
     "Starts recording with the sources chosen in WindowRecord.": {
       "extractionState": "manual",
       "localizations": {
@@ -7511,6 +7834,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passo %lld de 3"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar"
           }
         }
       }
@@ -8042,6 +8382,40 @@
         }
       }
     },
+    "The microphone gave no sound. Check that it is connected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone gave no sound. Check that it is connected."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O microfone não deu som. Confirme que está ligado."
+          }
+        }
+      }
+    },
+    "The microphone is not allowed. Turn it on in System Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone is not allowed. Turn it on in System Settings."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O microfone não está autorizado. Ligue-o nas Definições do Sistema."
+          }
+        }
+      }
+    },
     "The microphone is silent": {
       "extractionState": "manual",
       "localizations": {
@@ -8484,6 +8858,23 @@
         }
       }
     },
+    "This song cannot be used. It may be protected or damaged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This song cannot be used. It may be protected or damaged."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível usar esta música. Pode estar protegida ou danificada."
+          }
+        }
+      }
+    },
     "Timeline": {
       "extractionState": "manual",
       "localizations": {
@@ -8841,6 +9232,23 @@
         }
       }
     },
+    "Use headphones, or the microphone records it too.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use headphones, or the microphone records it too."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use auscultadores, ou o microfone também o grava."
+          }
+        }
+      }
+    },
     "Use in new recordings": {
       "extractionState": "manual",
       "localizations": {
@@ -8973,6 +9381,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visível"
+          }
+        }
+      }
+    },
+    "Voice %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice %lld"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz %lld"
+          }
+        }
+      }
+    },
+    "Voice-over": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice-over"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narração"
           }
         }
       }

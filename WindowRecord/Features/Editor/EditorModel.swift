@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// One recording open for editing. Times on the timeline are always times of the recording, cut or not.
 @MainActor @Observable
 final class EditorModel {
-    enum Selection: Hashable { case segment(UUID), zoom(UUID), camera(UUID), redaction(UUID), caption(UUID), annotation(UUID) }
+    enum Selection: Hashable { case segment(UUID), zoom(UUID), camera(UUID), redaction(UUID), caption(UUID), annotation(UUID), narration(UUID) }
 
     let package: RecordingPackage
     private(set) var project: Project
@@ -49,6 +49,8 @@ final class EditorModel {
     @ObservationIgnored var lastVoiceTask: Task<Void, Never>?
     /// Tells the current work from one that was cancelled and has not stopped yet.
     @ObservationIgnored var voiceRun: UUID?
+    /// A voice being recorded over the video.
+    var take: NarrationTake?
     var onSave: () -> Void = {}
 
     @ObservationIgnored let player = AVPlayer()
@@ -124,11 +126,27 @@ final class EditorModel {
         Task { await loadFilmstrip() }
         systemWave = await system
         microphoneWave = await voice
-        if edits.audio.ducking, systemWave != nil, microphoneWave?.speech.isEmpty == false { rebuild() }
+        if (edits.audio.ducking && systemWave != nil && microphoneWave?.speech.isEmpty == false) || edits.music.file != nil { rebuild() }
     }
 
     /// A new file is in the package.
     func reopenMedia() async { media = await RecordingMedia.open(project, in: package.url) }
+
+    /// Plays from the current place, without going back to the title, and says when it is there.
+    func playFromHere() async {
+        rebuildNow()
+        while isSeeking, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+        guard !Task.isCancelled else { return }
+        isPlaying = true
+        player.play()
+    }
+
+    /// Changes that were waiting to be heard.
+    private func rebuildNow() {
+        guard let media, media.covers(edits), let played, played.edits != edits else { return }
+        rebuilding?.cancel()
+        rebuild()
+    }
 
     private func wave(_ name: String?) async -> Waveform? {
         guard let name else { return nil }
@@ -145,6 +163,7 @@ final class EditorModel {
     }
 
     func close() {
+        finishNarration()
         pause()
         cancelVoiceWork()
         saveNow()
@@ -166,6 +185,7 @@ final class EditorModel {
 
     /// Changes with the same key, close in time, are undone together: a slider is one step.
     func change(_ key: String = UUID().uuidString, _ body: (inout Edits) -> Void) {
+        guard take == nil else { return }
         var new = project.edits
         body(&new)
         guard new != project.edits else { return }
@@ -179,14 +199,14 @@ final class EditorModel {
     }
 
     func undo() {
-        guard let old = undoStack.popLast() else { return }
+        guard take == nil, let old = undoStack.popLast() else { return }
         redoStack.append(project.edits)
         lastChange = nil
         apply(old)
     }
 
     func redo() {
-        guard let new = redoStack.popLast() else { return }
+        guard take == nil, let new = redoStack.popLast() else { return }
         undoStack.append(project.edits)
         lastChange = nil
         apply(new)
@@ -196,7 +216,7 @@ final class EditorModel {
         let old = project.edits, oldTitles = [project.lead, project.tail]
         project.edits = new
         dropMissingSelection()
-        let tracksChanged = old.timeline != new.timeline || old.audio != new.audio || old.cursor.clickSound != new.cursor.clickSound || oldTitles != [project.lead, project.tail]
+        let tracksChanged = old.timeline != new.timeline || old.audio != new.audio || old.cursor.clickSound != new.cursor.clickSound || old.narrations != new.narrations || old.music != new.music || oldTitles != [project.lead, project.tail]
         fading?.cancel()
         if old.look != new.look, old.look.background.kind != .image, new.look.background.kind != .image, !tracksChanged,
            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, old.look.background != new.look.background {
@@ -216,6 +236,7 @@ final class EditorModel {
         case .redaction(let id): if !edits.redactions.contains(where: { $0.id == id }) { selection = nil }
         case .caption(let id): if !edits.captions.contains(where: { $0.id == id }) { selection = nil }
         case .annotation(let id): if !edits.annotations.contains(where: { $0.id == id }) { selection = nil }
+        case .narration(let id): if !edits.narrations.contains(where: { $0.id == id }) { selection = nil }
         case nil: break
         }
     }
@@ -323,6 +344,8 @@ final class EditorModel {
         rebuilding?.cancel()
         rebuilding = Task {
             try? await Task.sleep(for: .milliseconds(120))
+            // A voice or a song that was not there when the recording was opened.
+            if !Task.isCancelled, let media, !media.covers(edits) { await reopenMedia() }
             if !Task.isCancelled { rebuild() }
         }
     }
@@ -330,7 +353,7 @@ final class EditorModel {
     private func rebuild() {
         guard let media else { return }
         do {
-            let scene = try SceneBuilder.build(plan: plan, media: media, size: previewSize, frameRate: 60, speech: microphoneWave?.speech ?? [])
+            let scene = try SceneBuilder.build(plan: plan, media: media, size: previewSize, frameRate: 60, speech: (microphoneWave ?? systemWave)?.speech ?? [])
             self.scene = scene
             let old = played ?? project
             played = project
@@ -495,6 +518,7 @@ final class EditorModel {
             case .redaction(let id): edits.redactions.removeAll { $0.id == id }
             case .caption(let id): edits.captions.removeAll { $0.id == id }
             case .annotation(let id): edits.annotations.removeAll { $0.id == id }
+            case .narration(let id): edits.narrations.removeAll { $0.id == id }
             }
         }
     }

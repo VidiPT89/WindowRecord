@@ -8,18 +8,20 @@ struct EditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            toolbar
+            toolbar.disabled(editor.take != nil)
             Divider()
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
-                    PreviewStage(editor: editor).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    PreviewStage(editor: editor).disabled(editor.take != nil)
+                        .overlay { if let take = editor.take { NarrationStage(editor: editor, take: take).transition(.opacity) } }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if !editor.isStill {
-                        Transport(editor: editor, saveFrame: saveFrame).disabled(editor.cropPicture != nil)
-                        TimelinePanel(editor: editor)
+                        Transport(editor: editor, saveFrame: saveFrame).disabled(editor.cropPicture != nil || editor.take != nil)
+                        TimelinePanel(editor: editor).disabled(editor.take != nil)
                     }
                 }
                 Divider()
-                Inspector(editor: editor).frame(width: Tokens.Size.inspector)
+                Inspector(editor: editor).frame(width: Tokens.Size.inspector).disabled(editor.take != nil)
             }
         }
         .ignoresSafeArea(edges: .top)
@@ -65,6 +67,11 @@ struct EditorView: View {
     private func handle(_ event: NSEvent) -> Bool {
         guard let window = event.window, window.attachedSheet == nil, window.sheetParent == nil, window.identifier?.rawValue.hasPrefix(WindowID.main) == true, !(window.firstResponder is NSText),
               event.modifierFlags.intersection([.command, .control, .option]).isEmpty, !editor.isStill || editor.cropPicture != nil || event.keyCode == 51 else { return false }
+        if editor.take != nil {
+            // Space and Return keep what was said, Escape forgets it, and nothing else can get in the way.
+            if [36, 49, 76].contains(event.keyCode) { editor.finishNarration() } else if event.keyCode == 53 { editor.cancelNarration() }
+            return true
+        }
         if editor.cropPicture != nil {
             guard [36, 53, 76].contains(event.keyCode) else { return false }
             withAnimation(Tokens.Motion.ease) { editor.endCropping() }

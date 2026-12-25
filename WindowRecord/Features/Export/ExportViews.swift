@@ -35,7 +35,7 @@ struct ExportSheet: View {
 
     // MARK: Video
 
-    private var formats: [ExportSettings.Format] { editor.hasPicture ? (editor.project.media.system == nil && editor.project.media.microphone == nil ? ExportSettings.Format.allCases.filter { $0 != .m4a } : ExportSettings.Format.allCases) : [.m4a] }
+    private var formats: [ExportSettings.Format] { editor.hasPicture ? (editor.project.hasSound ? ExportSettings.Format.allCases : ExportSettings.Format.allCases.filter { $0 != .m4a }) : [.m4a] }
 
     @ViewBuilder private var video: some View {
         if editor.hasPicture {

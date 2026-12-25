@@ -87,16 +87,18 @@ public final class ScenePlan: Sendable {
     private func bubble(_ camera: CameraSettings, size: CGSize) -> CameraState {
         let side = camera.size * min(size.width, size.height)
         let box = CGSize(width: camera.shape == .rectangle ? side * 4 / 3 : side, height: side)
-        let margin = min(size.width, size.height) * 0.02
+        // Without the room there is no bubble either, and the person can stand on the edge of the video.
+        let isCutOut = camera.backdrop == .remove
+        let margin = isCutOut ? 0 : min(size.width, size.height) * 0.02
         let center = CGPoint(x: clamp(camera.center.x * size.width, box.width / 2 + margin, size.width - box.width / 2 - margin),
                              y: clamp(camera.center.y * size.height, box.height / 2 + margin, size.height - box.height / 2 - margin))
         return CameraState(rect: CGRect(x: center.x - box.width / 2, y: center.y - box.height / 2, width: box.width, height: box.height),
-                           radius: camera.shape == .circle ? side / 2 : side * 0.16, opacity: 1)
+                           radius: isCutOut ? 0 : (camera.shape == .circle ? side / 2 : side * 0.16), opacity: 1)
     }
 
     private func featured(size: CGSize) -> CameraState {
         let frame = contentFrame(in: size)
-        return CameraState(rect: frame, radius: project.edits.look.cornerRadius * min(frame.width, frame.height), opacity: 1)
+        return CameraState(rect: frame, radius: project.edits.camera.backdrop == .remove ? 0 : project.edits.look.cornerRadius * min(frame.width, frame.height), opacity: 1)
     }
 
     // MARK: Pointer and keys

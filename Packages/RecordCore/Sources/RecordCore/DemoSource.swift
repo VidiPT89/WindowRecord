@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import CoreImage
 
 /// Makes the picture, the sound and the pointer of a pretend recording. Nothing on the real screen is read.
 public final class DemoSource: CaptureSource, @unchecked Sendable {
@@ -189,15 +190,29 @@ public final class DemoSource: CaptureSource, @unchecked Sendable {
         buffer(cameraSize) { drawFigure(in: $0, at: time) }
     }
 
+    /// Where the figure is, in white. It is a drawing, and only people are found in a picture.
+    static func figureMask(at time: Double) -> CIImage? {
+        buffer(cameraSize) { context in
+            DemoArt(context: context).fill(CGRect(origin: .zero, size: cameraSize), RGB(0, 0, 0), corners: 0)
+            drawPerson(in: context, at: time, silhouette: RGB(1, 1, 1))
+        }.map { CIImage(cvPixelBuffer: $0, options: [.colorSpace: NSNull()]) }
+    }
+
     public static func drawFigure(in context: CGContext, at time: Double) {
         let art = DemoArt(context: context)
         art.fill(CGRect(x: 0, y: 0, width: 960, height: 720), RGB(hex: 0xF3C9A5), corners: 0)
         art.circle(CGPoint(x: 700, y: 210), radius: 250, RGB(hex: 0xF7DCC0))
+        drawPerson(in: context, at: time)
+    }
+
+    private static func drawPerson(in context: CGContext, at time: Double, silhouette: RGB? = nil) {
+        let art = DemoArt(context: context)
         let sway = sin(time * 1.3) * 14, nod = sin(time * 2.1) * 6
-        art.fill(CGRect(x: 230 + sway * 0.4, y: 520, width: 500, height: 420), RGB(hex: 0x2F62D9), corners: 190)
-        art.fill(CGRect(x: 425 + sway * 0.7, y: 420, width: 110, height: 150), RGB(hex: 0xB9714D), corners: 50)
-        art.fill(CGRect(x: 338 + sway, y: 138 + nod, width: 284, height: 330), RGB(hex: 0xC98560), corners: 140)
-        art.fill(CGRect(x: 320 + sway, y: 112 + nod, width: 320, height: 150), RGB(hex: 0x2B1B22), corners: 75)
+        art.fill(CGRect(x: 230 + sway * 0.4, y: 520, width: 500, height: 420), silhouette ?? RGB(hex: 0x2F62D9), corners: 190)
+        art.fill(CGRect(x: 425 + sway * 0.7, y: 420, width: 110, height: 150), silhouette ?? RGB(hex: 0xB9714D), corners: 50)
+        art.fill(CGRect(x: 338 + sway, y: 138 + nod, width: 284, height: 330), silhouette ?? RGB(hex: 0xC98560), corners: 140)
+        art.fill(CGRect(x: 320 + sway, y: 112 + nod, width: 320, height: 150), silhouette ?? RGB(hex: 0x2B1B22), corners: 75)
+        if silhouette != nil { return }
         let blink = time.truncatingRemainder(dividingBy: 3.4) < 0.13 ? 3.0 : 20
         for x in [418.0, 542] { art.fill(CGRect(x: x - 9 + sway * 1.2, y: 322 + nod - blink / 2, width: 18, height: blink), RGB(hex: 0x2B1B22), corners: 9) }
         let talk = 8 + abs(sin(time * 7.3) * sin(time * 1.9)) * 24

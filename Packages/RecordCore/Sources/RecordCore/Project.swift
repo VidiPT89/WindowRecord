@@ -172,6 +172,8 @@ public struct CursorSettings: Codable, Hashable, Sendable {
 
 public struct CameraSettings: Codable, Hashable, Sendable {
     public enum Shape: String, Codable, Sendable, CaseIterable { case circle, square, rectangle }
+    /// What happens to the room behind the person.
+    public enum Backdrop: String, Codable, Sendable, CaseIterable { case keep, blur, remove }
     public var visible = true
     public var shape: Shape = .circle
     /// Share of the shorter side of the video.
@@ -179,6 +181,7 @@ public struct CameraSettings: Codable, Hashable, Sendable {
     /// Centre, 0...1 from the top left of the video.
     public var center = CGPoint(x: 0.88, y: 0.82)
     public var mirrored = true
+    public var backdrop: Backdrop = .keep
 
     public init() {}
 }
@@ -227,6 +230,9 @@ public struct AudioSettings: Codable, Hashable, Sendable {
     public var fadeOut: Double = 0
     /// Plays the voice without the noise of the room, once that file has been made.
     public var cleanVoice = false
+    public var narrationVolume: Double = 1
+    /// Silences the recorded voice while one added later is speaking.
+    public var narrationReplacesVoice = true
 
     public init() {}
 }
@@ -254,6 +260,8 @@ public struct Edits: Codable, Equatable, Sendable {
     public var opening = TitleCard()
     public var closing = TitleCard()
     public var chapters: [Chapter] = []
+    public var narrations: [Narration] = []
+    public var music = Music()
 
     public init() {}
 }
@@ -298,6 +306,10 @@ public struct Project: Codable, Equatable, Sendable, Identifiable {
     /// Width over height of the part that is used.
     var usedAspect: Double { pixelWidth * usedArea.width / max(1, pixelHeight * usedArea.height) }
     public var hasPicture: Bool { media.screen != nil }
+    /// The voice when there is one, or else the sound of the system: that is where an imported video keeps it.
+    public var spokenTrack: String? { media.microphone ?? media.system }
+    /// Anything that can be heard, recorded or added later.
+    public var hasSound: Bool { spokenTrack != nil || !edits.soundFiles.isEmpty }
 
     /// Reads a project, filling whatever an older version did not have with its default.
     public static func decode(_ data: Data) throws -> Project {

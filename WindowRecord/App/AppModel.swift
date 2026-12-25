@@ -113,6 +113,17 @@ final class AppModel {
             editor?.addAnnotation(.text)
             editor?.addAnnotation(.arrow)
             editor?.findSilences(minimum: 0.8, keepsClicks: false)
+        case "narration" where isDemo, "speaking" where isDemo:
+            if let item = library.visible.first { edit(item) }
+            while let editor, !editor.isReady { try? await Task.sleep(for: .milliseconds(100)) }
+            editor?.change { $0.camera.backdrop = .remove }
+            editor?.seek(to: 4)
+            editor?.startNarration()
+            guard AppEnvironment.initialScreen == "narration" else { return }
+            while let editor, let take = editor.take, take.phase != .recording || editor.position < 7 { try? await Task.sleep(for: .milliseconds(50)) }
+            editor?.finishNarration()
+            // The sound of the sample, as if it were a song.
+            if let editor, let name = editor.project.media.system { await editor.addMusic(editor.package.url.appendingPathComponent(name)) }
         case "picker":
             settings.values.mode = .window
             isPicking = true

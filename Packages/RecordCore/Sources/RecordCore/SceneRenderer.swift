@@ -15,9 +15,16 @@ public final class SceneRenderer: @unchecked Sendable {
     private let lock = NSLock()
     private var cache: [String: CIImage] = [:]
     private var cacheOrder: [String] = []
+    private let findPerson: (CIImage, CIContext) -> CIImage?
 
     /// - Parameter software: draws with the processor, for machines without a usable GPU.
-    public init(software: Bool = false) {
+    public convenience init(software: Bool = false) {
+        let person = PersonMask()
+        self.init(software: software, findPerson: person.mask)
+    }
+
+    init(software: Bool, findPerson: @escaping (CIImage, CIContext) -> CIImage?) {
+        self.findPerson = findPerson
         let options: [CIContextOption: Any] = [.cacheIntermediates: false, .useSoftwareRenderer: software]
         if !software, let device = MTLCreateSystemDefaultDevice() {
             context = CIContext(mtlDevice: device, options: options)
@@ -46,7 +53,7 @@ public final class SceneRenderer: @unchecked Sendable {
             result = content.composited(over: result)
         }
         if let camera, let state = plan.cameraState(at: time, size: size) {
-            result = cameraLayer(camera, state: state, mirrored: plan.project.edits.camera.mirrored, size: size).composited(over: result)
+            result = cameraLayer(camera, state: state, settings: plan.project.edits.camera, figure: figure(plan, at: time), size: size).composited(over: result)
         }
         var raised = 0.0
         if let text = plan.caption(at: time) {
@@ -81,6 +88,7 @@ public final class SceneRenderer: @unchecked Sendable {
         }
         source = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
         let extent = source.extent
+        if plan.project.kind == .camera { source = separated(source, plan.project.edits.camera.backdrop, figure: figure(plan, at: time)) }
         source = redacted(source, plan: plan, time: time)
 
         let view = plan.viewport.viewport(at: time)
@@ -270,17 +278,20 @@ public final class SceneRenderer: @unchecked Sendable {
 
     // MARK: Camera
 
-    private func cameraLayer(_ camera: CIImage, state: ScenePlan.CameraState, mirrored: Bool, size: CGSize) -> CIImage {
+    private func cameraLayer(_ camera: CIImage, state: ScenePlan.CameraState, settings: CameraSettings, figure: CIImage?, size: CGSize) -> CIImage {
+        let camera = separated(camera, settings.backdrop, figure: figure)
         let rect = CGRect(x: state.rect.minX, y: size.height - state.rect.maxY, width: state.rect.width, height: state.rect.height)
         let extent = camera.extent
         let crop = extent.fitting(aspect: rect.width / rect.height)
         let scale = rect.width / crop.width
         var image = camera.cropped(to: crop).clampedToExtent()
-        if mirrored {
+        if settings.mirrored {
             image = image.transformed(by: CGAffineTransform(translationX: crop.midX * 2, y: 0).scaledBy(x: -1, y: 1))
         }
         image = image.transformed(by: CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: scale, y: scale)
             .translatedBy(x: -crop.minX, y: -crop.minY)).cropped(to: rect)
+        // A person without a room has no frame to round, nor one to cast a shadow.
+        if settings.backdrop == .remove { return image.cropped(to: CGRect(origin: .zero, size: size)).faded(state.opacity) }
         let face = masked(image, rect: rect, radius: min(state.radius, min(rect.width, rect.height) / 2))
 
         let shape = CIFilter.roundedRectangleGenerator()
@@ -290,6 +301,22 @@ public final class SceneRenderer: @unchecked Sendable {
         let blur = min(size.width, size.height) * 0.012
         let shadow = (shape.outputImage ?? .empty()).applyingGaussianBlur(sigma: blur).transformed(by: CGAffineTransform(translationX: 0, y: -blur * 0.7))
         return face.composited(over: shadow).cropped(to: CGRect(origin: .zero, size: size)).faded(state.opacity)
+    }
+
+    /// The outline of the drawing that stands for a person in the demo.
+    private func figure(_ plan: ScenePlan, at time: Double) -> CIImage? {
+        plan.project.isDemo && plan.project.edits.camera.backdrop != .keep ? DemoSource.figureMask(at: time) : nil
+    }
+
+    /// The person as they are, and the room behind them blurred or gone.
+    private func separated(_ camera: CIImage, _ backdrop: CameraSettings.Backdrop, figure: CIImage?) -> CIImage {
+        guard backdrop != .keep else { return camera }
+        let mask = figure ?? findPerson(camera, context)
+        let room = backdrop == .remove ? CIImage(color: .clear).cropped(to: camera.extent)
+            : camera.clampedToExtent().applyingGaussianBlur(sigma: camera.extent.height * 0.03).cropped(to: camera.extent)
+        // When nobody can be told apart, the room is the one thing that must not be seen.
+        guard let mask else { return room }
+        return camera.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: room, kCIInputMaskImageKey: mask])
     }
 
     // MARK: Keys

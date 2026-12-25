@@ -96,6 +96,8 @@ struct Preferences: Codable, Equatable {
     var zoomScale = ZoomDefaults.scale
     /// Spoken in the recordings, for captions. The language of the app until another is chosen.
     var captionLanguage: String?
+    /// Off by default: without headphones the microphone would record the video too.
+    var hearsVideoInNarration = false
     var recordsKeys = false
     var hotKeys: [String: HotKey] = [:]
 

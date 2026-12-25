@@ -15,22 +15,20 @@ enum VoiceWork: Equatable {
 
 /// Captions, pauses and the clean voice.
 extension EditorModel {
-    /// The voice when there is one, or else the sound of the system: that is where an imported video keeps it.
-    private var spokenTrack: String? { project.media.microphone ?? project.media.system }
-    var canListen: Bool { spokenTrack != nil && !isStill }
+    var canListen: Bool { (project.spokenTrack != nil || !edits.narrations.isEmpty) && !isStill }
 
     // MARK: Captions
 
     func makeCaptions(language: String) {
-        guard voiceTask == nil, let name = spokenTrack else { return }
+        guard voiceTask == nil, canListen else { return }
         problem = nil
         let run = startVoiceWork(.listening(0)), previous = lastVoiceTask
-        let url = package.url.appendingPathComponent(name), length = duration, isDemo = project.isDemo
+        let folder = package.url, length = duration, project = project
         voiceTask = Task {
             defer { endVoiceWork(run) }
             await previous?.value
             do {
-                let made = isDemo ? Self.demoCaptions(duration: length) : try await Transcriber.captions(from: url, language: language, duration: length) { step in
+                let made = project.isDemo ? Self.demoCaptions(duration: length) : try await Self.listen(to: project, in: folder, language: language) { step in
                     Task { @MainActor in self.show(step, of: run) }
                 }
                 guard !Task.isCancelled else { return }
@@ -39,6 +37,32 @@ extension EditorModel {
                 if !Task.isCancelled { problem = error is RecordError ? describe(error) : L("The captions could not be made: %@", error.localizedDescription) }
             }
         }
+    }
+
+    /// What is said in the recording, and in the voices added to it.
+    private static func listen(to project: Project, in folder: URL, language: String, step: @escaping @Sendable (Transcriber.Step) -> Void) async throws -> [Caption] {
+        let edits = project.edits, files = Set(edits.narrations.map(\.file)).sorted()
+        let total = Double(files.count + (project.spokenTrack == nil ? 0 : 1))
+        var done = 0.0
+        func hear(_ name: String, duration: Double) async throws -> [Caption] {
+            let before = done
+            defer { done += 1 }
+            return try await Transcriber.captions(from: folder.appendingPathComponent(name), language: language, duration: duration) {
+                if case .listening(let value) = $0 { step(.listening((before + value) / total)) } else { step($0) }
+            }
+        }
+        var result: [Caption] = []
+        if let name = project.spokenTrack {
+            // Where another voice takes its place, the first one is not heard.
+            let covered = project.media.microphone != nil && edits.audio.narrationReplacesVoice ? edits.narrations.filter { edits.timeline.span(of: $0) != nil }.map(edits.timeline.reach) : []
+            result = try await hear(name, duration: project.duration).filter { caption in !covered.contains { $0.contains((caption.start + caption.end) / 2) } }
+        }
+        for file in files {
+            let voices = edits.narrations.filter { $0.file == file }
+            let heard = try await hear(file, duration: voices.map { $0.offset + $0.length }.max() ?? 0)
+            result += voices.flatMap { edits.place(heard, of: $0) }
+        }
+        return result.sorted { $0.start < $1.start }
     }
 
     private func show(_ step: Transcriber.Step, of run: UUID) {
@@ -102,6 +126,8 @@ extension EditorModel {
         let refused = Set((silences ?? []).filter { !$0.isAccepted }.map(\.id))
         silences = Silence.ranges(in: wave, duration: duration, minimum: minimum, busy: keepsClicks ? events.clicks.map(\.t) : [])
             .filter { timeline.isKept(($0.lowerBound + $0.upperBound) / 2) }
+            // Nobody speaks in the recording there, but the voice added later does.
+            .filter { range in !edits.narrations.contains { timeline.reach(of: $0).overlaps(range) } }
             .map { SilenceCut(range: $0, isAccepted: !refused.contains($0.lowerBound)) }
     }
 

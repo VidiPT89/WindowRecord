@@ -15,10 +15,17 @@ public struct RecordingMedia: @unchecked Sendable {
     let microphone: Source?
     let cleanMicrophone: Source?
     let click: Source?
+    /// Voices and music added in the editor, by file name.
+    let added: [String: Source]
+    /// The added files that were looked for, found or not.
+    let looked: Set<String>
     /// EXIF orientation of the picture. 1 unless it is an imported video filmed on its side.
     public let rotation: Int
     public var hasSystemAudio: Bool { system != nil }
     public var hasMicrophone: Bool { microphone != nil }
+
+    /// Whether every sound the edits ask for was opened.
+    public func covers(_ edits: Edits) -> Bool { edits.soundFiles.isSubset(of: looked) }
 
     public static func open(_ project: Project, in packageURL: URL) async -> RecordingMedia {
         func clickSource() async -> Source? {
@@ -40,10 +47,13 @@ public struct RecordingMedia: @unchecked Sendable {
         if let transform = try? await screen?.track.load(.preferredTransform) {
             rotation = Self.orientation(transform)
         }
+        let files = project.edits.soundFiles
+        var added: [String: Source] = [:]
+        for name in files { added[name] = await source(name, .audio) }
         return RecordingMedia(packageURL: packageURL, screen: screen, camera: await source(project.media.camera, .video),
                               system: await source(project.media.system, .audio), microphone: await source(project.media.microphone, .audio),
                               cleanMicrophone: project.media.microphone == nil ? nil : await source(VoiceCleaner.fileName, .audio),
-                              click: await clickSource(),
+                              click: await clickSource(), added: added, looked: files,
                               rotation: rotation)
     }
 
@@ -72,7 +82,7 @@ public enum SceneBuilder {
 
     static func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: timescale) }
 
-    /// - Parameter speech: when someone speaks, in recording time, to lower the system sound.
+    /// - Parameter speech: when someone speaks, in recording time, to lower what plays under them.
     public static func build(plan: ScenePlan, media: RecordingMedia, size: CGSize, frameRate: Int, speech: [ClosedRange<Double>] = [],
                              renderer: SceneRenderer = .shared) throws -> BuiltScene {
         let project = plan.project, edits = project.edits
@@ -116,11 +126,14 @@ public enum SceneBuilder {
         let duration = edits.timeline.outputDuration
         var parameters: [AVMutableAudioMixInputParameters] = []
 
-        func mix(_ track: AVMutableCompositionTrack?, volume: Double, ducked: [ClosedRange<Double>]) {
+        func mix(_ track: AVMutableCompositionTrack?, volume: Double, ducked: [ClosedRange<Double>], to level: Double = GainCurve.duckedLevel) {
+            mix(track, GainCurve(volume: volume, duration: duration, fadeIn: edits.audio.fadeIn, fadeOut: edits.audio.fadeOut, ducked: ducked, level: level), from: lead)
+        }
+
+        func mix(_ track: AVMutableCompositionTrack?, _ curve: GainCurve, from lead: Double) {
             guard let track else { return }
             let input = AVMutableAudioMixInputParameters(track: track)
             input.audioTimePitchAlgorithm = .spectral
-            let curve = GainCurve(volume: volume, duration: duration, fadeIn: edits.audio.fadeIn, fadeOut: edits.audio.fadeOut, ducked: ducked)
             for ramp in curve.ramps {
                 input.setVolumeRamp(fromStartVolume: Float(ramp.from), toEndVolume: Float(ramp.to),
                                     timeRange: CMTimeRange(start: time(lead + ramp.start), end: time(lead + ramp.end)))
@@ -129,15 +142,30 @@ public enum SceneBuilder {
         }
 
         let audio = edits.audio
-        let ducked = audio.ducking && !audio.microphoneMuted && audio.microphoneVolume > 0
-            ? speech.compactMap { range -> ClosedRange<Double>? in
-                let start = edits.timeline.outputTime(source: range.lowerBound), end = edits.timeline.outputTime(source: range.upperBound)
-                return end - start > 0.05 ? start...end : nil
-            } : []
-        if !audio.systemMuted { mix(try add(media.system, .audio), volume: audio.systemVolume, ducked: ducked) }
-        if !audio.microphoneMuted { mix(try add(audio.cleanVoice ? media.cleanMicrophone ?? media.microphone : media.microphone, .audio), volume: audio.microphoneVolume, ducked: []) }
+        // Without a microphone, whoever speaks is in the system sound, as in an imported video.
+        let voice = media.hasMicrophone ? (isMuted: audio.microphoneMuted, volume: audio.microphoneVolume) : (isMuted: audio.systemMuted, volume: audio.systemVolume)
+        let spoken = voice.isMuted || voice.volume == 0 ? [] : speech.compactMap { range -> ClosedRange<Double>? in
+            let start = edits.timeline.outputTime(source: range.lowerBound), end = edits.timeline.outputTime(source: range.upperBound)
+            return end - start > 0.05 ? start...end : nil
+        }
+        let narrations = edits.narrations.filter { media.added[$0.file] != nil }
+        let narrated = audio.narrationVolume > 0 ? narrations.compactMap(edits.timeline.span) : []
+        if !audio.systemMuted {
+            mix(try add(media.system, .audio), volume: audio.systemVolume, ducked: audio.ducking ? (media.hasMicrophone ? spoken : []) + narrated : [])
+        }
+        if !audio.microphoneMuted { mix(try add(audio.cleanVoice ? media.cleanMicrophone ?? media.microphone : media.microphone, .audio), volume: audio.microphoneVolume,
+                                         ducked: audio.narrationReplacesVoice ? narrated : [], to: 0) }
+        if audio.narrationVolume > 0 {
+            for track in try addNarrations(narrations, media: media, timeline: edits.timeline, lead: lead, to: composition) { mix(track, volume: audio.narrationVolume, ducked: []) }
+        }
         if edits.cursor.clickSound, !plan.events.clicks.isEmpty {
             mix(try addClicks(plan, sound: media.click, to: composition), volume: 0.6, ducked: [])
+        }
+
+        let music = edits.music, total = project.outputDuration
+        if music.volume > 0, let track = try addMusic(music.file.flatMap { media.added[$0] }, length: total, to: composition) {
+            let under = music.ducking ? (spoken + narrated).map { $0.lowerBound + lead...$0.upperBound + lead } : []
+            mix(track, GainCurve(volume: music.volume, duration: total, fadeIn: music.fades ? 1 : 0, fadeOut: music.fades ? 2.5 : 0, ducked: under), from: 0)
         }
 
         var audioMix: AVMutableAudioMix?
@@ -169,6 +197,39 @@ public enum SceneBuilder {
         return video
     }
 
+    /// Voices that a cut brought together play at the same time, so each needs a track.
+    private static func addNarrations(_ narrations: [Narration], media: RecordingMedia, timeline: Timeline, lead: Double, to composition: AVMutableComposition) throws -> [AVMutableCompositionTrack] {
+        var tracks: [(track: AVMutableCompositionTrack, end: Double)] = []
+        for narration in narrations.sorted(by: { $0.start < $1.start }) {
+            guard let source = media.added[narration.file], let span = timeline.span(of: narration) else { continue }
+            let range = CMTimeRange(start: time(narration.offset), duration: time(span.upperBound - span.lowerBound)).intersection(source.range)
+            guard range.duration > .zero else { continue }
+            var index = tracks.firstIndex { $0.end <= span.lowerBound }
+            if index == nil, let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+                tracks.append((track, 0))
+                index = tracks.count - 1
+            }
+            guard let index else { continue }
+            try tracks[index].track.insertTimeRange(range, of: source.track, at: time(lead + span.lowerBound))
+            tracks[index].end = span.upperBound
+        }
+        return tracks.map(\.track)
+    }
+
+    /// From the first moment to the last, starting over as many times as it takes.
+    private static func addMusic(_ source: RecordingMedia.Source?, length: Double, to composition: AVMutableComposition) throws -> AVMutableCompositionTrack? {
+        guard let source, source.range.duration.seconds > 0.2,
+              let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
+        let end = time(length)
+        var position = CMTime.zero
+        while position < end {
+            let part = CMTimeMinimum(source.range.duration, end - position)
+            try track.insertTimeRange(CMTimeRange(start: source.range.start, duration: part), of: source.track, at: position)
+            position = position + part
+        }
+        return track
+    }
+
     private static func addClicks(_ plan: ScenePlan, sound: RecordingMedia.Source?, to composition: AVMutableComposition) throws -> AVMutableCompositionTrack? {
         guard let sound, let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
         let timeline = plan.project.edits.timeline
@@ -193,7 +254,7 @@ public struct GainCurve: Equatable, Sendable {
 
     public let ramps: [Ramp]
 
-    public init(volume: Double, duration: Double, fadeIn: Double, fadeOut: Double, ducked: [ClosedRange<Double>]) {
+    public init(volume: Double, duration: Double, fadeIn: Double, fadeOut: Double, ducked: [ClosedRange<Double>], level: Double = GainCurve.duckedLevel) {
         guard duration > 0 else {
             ramps = []
             return
@@ -209,7 +270,7 @@ public struct GainCurve: Equatable, Sendable {
                 if t < range.lowerBound { amount = 1 - (range.lowerBound - t) / Self.attack }
                 else if t > range.upperBound { amount = 1 - (t - range.upperBound) / Self.release }
                 else { amount = 1 }
-                duck = min(duck, lerp(1, Self.duckedLevel, clamp(amount, 0, 1)))
+                duck = min(duck, lerp(1, level, clamp(amount, 0, 1)))
             }
             return value * duck
         }

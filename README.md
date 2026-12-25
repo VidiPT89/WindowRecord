@@ -13,6 +13,8 @@
   <img src="docs/screenshots/titles.png" width="49%" alt="Opening title and chapters in the editor">
   <img src="docs/screenshots/crop.png" width="49%" alt="Cropping the picture">
   <img src="docs/screenshots/library.png" width="49%" alt="Library with every recording">
+  <img src="docs/screenshots/voice.png" width="49%" alt="Recording a voice-over while the video plays">
+  <img src="docs/screenshots/sound.png" width="49%" alt="A voice-over on the timeline, and the camera without its background">
 </p>
 
 ## ✨ Features
@@ -33,6 +35,9 @@
 - ✅ Captions made on the Mac from what you say, editable, drawn on the video or saved as `.srt` (automatic ones need macOS 26)
 - ✅ Finds the pauses where nobody speaks and cuts the ones you choose, all at once
 - ✅ Clean voice that takes out the noise of the room, without touching the recorded sound
+- ✅ Voice-over recorded in the editor while the video plays; saying a sentence again replaces only that sentence
+- ✅ Background music from your own files, which goes down by itself while someone speaks
+- ✅ Camera background blurred or removed, on the Mac
 - ✅ Text, arrows and frames added after recording, which follow the zoom
 - ✅ Cover sensitive details with a solid colour or a blur
 - ✅ Optional on-screen shortcuts: only key combinations and special keys, never typed text
@@ -65,6 +70,7 @@
 | Capture      | ScreenCaptureKit and AVFoundation                   |
 | Rendering    | Metal and Core Image                                |
 | Captions     | Speech, on device                                   |
+| Camera       | Vision, on device                                   |
 | Architecture | Observation, with a UI-free recording engine        |
 | Engine       | Local Swift package                                 |
 | Storage      | Recording packages in the Movies folder, on device  |
@@ -94,7 +100,7 @@ On first launch, the setup guide explains what the app does and asks for **Scree
 
 Pick **Full Screen**, **Window**, **Area** or **App**, choose the sources and press **Record**. The floating bar pauses, adds markers, draws and finishes. When you stop, the recording opens in the editor with its zooms already in place.
 
-In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Captions** turns what you said into text you can correct, and **Sound** finds the pauses worth cutting and cleans the voice. **Brand** adds your watermark and the titles, and **Chapters** names the parts of the video. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
+In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Captions** turns what you said into text you can correct, and **Sound** finds the pauses worth cutting, cleans the voice, and adds a voice-over or music. **Camera** can blur or remove what is behind you; the recorded camera itself is kept as it was. **Brand** adds your watermark and the titles, and **Chapters** names the parts of the video. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
 
 | Shortcut | Action            |
 | -------- | ----------------- |
@@ -116,7 +122,7 @@ Run the engine checks:
 ./scripts/test.sh
 ```
 
-They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, titles and chapters, captions, pauses, rendering, every export format, recovery, and that every user-facing string exists in both languages.
+They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, titles and chapters, captions, pauses, voice-over, music, the camera background, rendering, every export format, recovery, and that every user-facing string exists in both languages.
 
 The app tests also check that every control on every screen has a name for VoiceOver. Every push runs both on the newest macOS and on macOS 15; on an Intel Mac it runs the engine checks and builds the app.
 

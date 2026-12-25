@@ -142,7 +142,9 @@ public enum Exporter {
 
         let media = await RecordingMedia.open(project, in: package.url)
         var speech: [ClosedRange<Double>] = []
-        if project.edits.audio.ducking, media.hasSystemAudio, media.hasMicrophone, let name = project.media.microphone {
+        let edits = project.edits
+        if (edits.audio.ducking && media.hasSystemAudio && media.hasMicrophone) || (edits.music.file != nil && edits.music.ducking),
+           let name = project.spokenTrack {
             speech = await Waveform.load(package.url.appendingPathComponent(name))?.speech ?? []
         }
         let plan = ScenePlan(project: project, events: package.loadEvents(), packageURL: package.url, rotation: media.rotation)

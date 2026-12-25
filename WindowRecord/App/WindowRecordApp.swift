@@ -79,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let model = AppModel.shared
+        model.editor?.finishNarration()
         model.editor?.saveNow()
         if case .countdown = model.recorder.phase { model.recorder.cancelCountdown() }
         if model.recorder.isRecording {

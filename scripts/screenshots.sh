@@ -76,3 +76,5 @@ shoot editor editor 12 window
 shoot titles titles 13 window -inspector chapters
 shoot crop crop 13 window
 shoot library library 10 window
+shoot voice speaking 13 window -inspector sound
+shoot sound narration 17 window -inspector sound

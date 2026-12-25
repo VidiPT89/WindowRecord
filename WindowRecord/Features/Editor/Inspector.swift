@@ -31,8 +31,8 @@ struct Inspector: View {
             case .captions, .chapters: !editor.isStill
             case .zoom: editor.hasPicture && !editor.isStill
             case .cursor: editor.hasPointer || !editor.events.keys.isEmpty || !editor.events.drawings.isEmpty
-            case .camera: editor.project.media.camera != nil
-            case .sound: editor.project.media.system != nil || editor.project.media.microphone != nil
+            case .camera: editor.project.media.camera != nil || editor.project.kind == .camera
+            case .sound: !editor.isStill
             }
         }
     }
@@ -87,6 +87,7 @@ struct Inspector: View {
             case .redaction: tab = .cover
             case .caption: tab = .captions
             case .annotation: tab = .notes
+            case .narration: tab = .sound
             default: break
             }
         }
@@ -336,6 +337,19 @@ struct CameraControls: View {
         ChoiceBar(label: L("Shape"), options: CameraSettings.Shape.allCases.map { .init(value: $0, title: $0.title, symbol: $0.symbol) }, selection: $camera.shape)
         ValueSlider(title: L("Size"), value: $camera.size, range: 0.12...0.6, text: Fmt.percent)
         SwitchRow(title: L("Mirror"), isOn: $camera.mirrored)
+        BackdropRow(backdrop: $camera.backdrop)
+    }
+}
+
+/// What happens to the room behind the person.
+struct BackdropRow: View {
+    @Binding var backdrop: CameraSettings.Backdrop
+
+    var body: some View {
+        Text(L("Background")).font(Tokens.Typography.body)
+        ChoiceBar(label: L("Background"), options: CameraSettings.Backdrop.allCases.map { .init(value: $0, title: $0.title) }, selection: $backdrop)
+            .accessibilityIdentifier("backdrop")
+        if backdrop != .keep { Note(L("Done on this Mac, in the finished video. The recorded camera still shows the room.")) }
     }
 }
 
@@ -343,6 +357,15 @@ private struct CameraPanel: View {
     let editor: EditorModel
 
     var body: some View {
+        if editor.project.kind == .camera {
+            Heading(L("Camera"))
+            BackdropRow(backdrop: editor.binding(\.camera.backdrop))
+        } else {
+            bubble
+        }
+    }
+
+    @ViewBuilder private var bubble: some View {
         if case .camera(let id) = editor.selection, let block = editor.edits.cameraBlocks.first(where: { $0.id == id }) {
             Heading(L("Chosen stretch"))
             ChoiceBar(label: L("Camera"), options: [.init(value: .featured, title: L("Featured")), .init(value: .hidden, title: L("Hidden"))], selection: Binding { block.mode } set: { mode in
@@ -399,11 +422,17 @@ private struct SoundPanel: View {
             Heading(L("System sound"))
             SwitchRow(title: L("Mute"), isOn: editor.binding(\.audio.systemMuted))
             ValueSlider(title: L("Volume"), value: editor.binding(\.audio.systemVolume), range: 0...1, text: Fmt.percent).disabled(editor.edits.audio.systemMuted)
-            if editor.project.media.microphone != nil { SwitchRow(title: L("Lower it while someone speaks"), isOn: editor.binding(\.audio.ducking)) }
+            if editor.project.media.microphone != nil || !editor.edits.narrations.isEmpty { SwitchRow(title: L("Lower it while someone speaks"), isOn: editor.binding(\.audio.ducking)) }
             Divider()
         }
-        SilencePanel(editor: editor)
+        NarrationPanel(editor: editor)
         Divider()
+        MusicPanel(editor: editor)
+        Divider()
+        if editor.project.spokenTrack != nil {
+            SilencePanel(editor: editor)
+            Divider()
+        }
         ValueSlider(title: L("Fade in"), value: editor.binding(\.audio.fadeIn), range: 0...5) { L("%@ s", Fmt.number($0)) }
         ValueSlider(title: L("Fade out"), value: editor.binding(\.audio.fadeOut), range: 0...5) { L("%@ s", Fmt.number($0)) }
     }

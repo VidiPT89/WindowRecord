@@ -17,13 +17,21 @@ Each recording is one `.windowrecord` package that holds the picture, the sound,
 macOS asks before the app can use any of these, and you can take each one back at any time in System Settings › Privacy & Security.
 
 - **Screen Recording** lets the app see the display, window, area or app you choose to record, its sound, and the small previews used to choose it.
-- **Microphone** adds your voice. It is used only while the microphone is on.
+- **Microphone** adds your voice. It is used only while the microphone is on, or while you record a voice-over in the editor.
 - **Camera** adds your picture. It is used only while the camera is on.
 - **Input Monitoring** is optional, and is used only if you turn on on-screen shortcuts.
 
 ## Captions
 
 Captions are made on your Mac by the speech recognition of macOS. The sound is not sent anywhere. The first time you use a language, macOS itself may download that language from Apple; nothing about your recordings is part of that request. The clean voice is also made on your Mac, and is kept as one more file inside the recording.
+
+## Camera background
+
+Blurring or removing the background is done on your Mac, in the video you watch and export. The camera recorded inside the `.windowrecord` package still shows the room, so share the exported video and not the package.
+
+## Voice-over and music
+
+A voice-over and a song you choose are kept as files inside the recording, and go to the Trash with it. Removing one from the video leaves its file in the package, so that you can undo.
 
 ## Keys on the screen
 

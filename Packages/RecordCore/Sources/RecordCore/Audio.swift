@@ -50,6 +50,14 @@ enum AudioSamples {
         return kept
     }
 
+    /// Every channel in one.
+    static func mono(_ samples: [Float], channels: Int) -> [Float] {
+        guard channels > 1 else { return samples }
+        return stride(from: 0, to: samples.count - channels + 1, by: channels).map { start in
+            samples[start..<start + channels].reduce(0, +) / Float(channels)
+        }
+    }
+
     /// Reads any linear PCM buffer as interleaved floats.
     static func read(_ buffer: CMSampleBuffer) -> (samples: [Float], rate: Double, channels: Int)? {
         guard let description = CMSampleBufferGetFormatDescription(buffer),
