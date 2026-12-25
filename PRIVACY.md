@@ -4,7 +4,7 @@ WindowRecord does not collect any data.
 
 - **No accounts.** There is nothing to sign up for or sign in to.
 - **No ads and no analytics.** The app contains no advertising, tracking or usage statistics of any kind.
-- **No network connections.** The app never connects to the internet, and its sandbox does not allow it to. The only links it opens are the ones you click (the website, the GitHub page and this policy), and they open in your browser.
+- **No network connections.** The app never connects to the internet, and its sandbox does not allow it to. (macOS itself may fetch a language for captions: see [Captions](#captions).) The only links it opens are the ones you click (the website, the GitHub page and this policy), and they open in your browser.
 - **Everything stays on your Mac.** Recordings are kept in `Movies/WindowRecord`, or in the folder you choose in Settings › Recording. Your settings are kept in the app's preferences.
 - **Export is yours to start.** A video leaves the library only when you export it, to `Movies/WindowRecord/Exports` or the folder you choose, or when you share it yourself.
 
