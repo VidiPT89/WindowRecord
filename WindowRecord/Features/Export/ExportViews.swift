@@ -120,14 +120,10 @@ struct ExportSheet: View {
 
     private func save(_ type: UTType) {
         Task {
-            guard let image = await editor.finishedImage() else { return }
             do {
-                let folder = AppSettings.shared.exportFolder
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let url = RecordingPackage.freeURL(name: editor.project.name, extension: type == .png ? "png" : "jpg", in: folder)
-                try RecordingPackage.write(image, to: url, type: type)
+                let url = try await editor.saveImage(type)
                 dismiss()
-                model.toast = Toast(symbol: "checkmark.circle.fill", text: L("“%@” is ready", url.lastPathComponent), actionTitle: L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                model.imageSaved(url)
             } catch { self.error = describe(error) }
         }
     }

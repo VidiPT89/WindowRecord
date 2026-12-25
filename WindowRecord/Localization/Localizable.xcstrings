@@ -1123,6 +1123,23 @@
         }
       }
     },
+    "Bottom edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom edge"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margem de baixo"
+          }
+        }
+      }
+    },
     "Bottom left": {
       "extractionState": "manual",
       "localizations": {
@@ -2007,6 +2024,40 @@
         }
       }
     },
+    "Crop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crop"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorte"
+          }
+        }
+      }
+    },
+    "Crop the picture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crop the picture"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar a imagem"
+          }
+        }
+      }
+    },
     "Cursor": {
       "extractionState": "manual",
       "localizations": {
@@ -2122,6 +2173,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Predefinição"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
           }
         }
       }
@@ -2343,6 +2411,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arraste para outra app"
+          }
+        }
+      }
+    },
+    "Drag the edges to leave out what is not needed. The recording itself is not changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the edges to leave out what is not needed. The recording itself is not changed."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste as margens para deixar de fora o que não interessa. A gravação em si não é alterada."
           }
         }
       }
@@ -3775,6 +3860,23 @@
         }
       }
     },
+    "Keeps the source, the camera, the sound, the quality and the countdown under a name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the source, the camera, the sound, the quality and the countdown under a name"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda a fonte, a câmara, o som, a qualidade e a contagem com um nome"
+          }
+        }
+      }
+    },
     "Lagoon": {
       "extractionState": "manual",
       "localizations": {
@@ -3924,6 +4026,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sair da demonstração"
+          }
+        }
+      }
+    },
+    "Left edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left edge"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margem esquerda"
           }
         }
       }
@@ -4200,6 +4319,23 @@
         }
       }
     },
+    "Meeting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reunião"
+          }
+        }
+      }
+    },
     "Microphone": {
       "extractionState": "manual",
       "localizations": {
@@ -4230,6 +4366,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nível do microfone"
+          }
+        }
+      }
+    },
+    "Microphone muted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone muted"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfone silenciado"
           }
         }
       }
@@ -4281,6 +4434,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Silenciar"
+          }
+        }
+      }
+    },
+    "Mute or unmute the microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute or unmute the microphone"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar ou ligar o microfone"
+          }
+        }
+      }
+    },
+    "Mute the microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute the microphone"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar o microfone"
           }
         }
       }
@@ -5407,6 +5594,23 @@
         }
       }
     },
+    "Record with a setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record with a setup"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravar com uma predefinição"
+          }
+        }
+      }
+    },
     "Recorded time": {
       "extractionState": "manual",
       "localizations": {
@@ -5815,6 +6019,23 @@
         }
       }
     },
+    "Replace with what is chosen now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace with what is chosen now"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir pelo que está escolhido agora"
+          }
+        }
+      }
+    },
     "Resolution": {
       "extractionState": "manual",
       "localizations": {
@@ -5862,6 +6083,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retomar"
+          }
+        }
+      }
+    },
+    "Right edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right edge"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margem direita"
           }
         }
       }
@@ -5981,6 +6219,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar como estilo meu"
+          }
+        }
+      }
+    },
+    "Save this moment as an image (F)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this moment as an image (F)"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar este momento como imagem (F)"
+          }
+        }
+      }
+    },
+    "Save this setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this setup"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar predefinição"
           }
         }
       }
@@ -6134,6 +6406,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Definições…"
+          }
+        }
+      }
+    },
+    "Setups": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setups"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predefinições"
           }
         }
       }
@@ -6355,6 +6644,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar a biblioteca"
+          }
+        }
+      }
+    },
+    "Show the welcome guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the welcome guide"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar o guia de boas-vindas"
           }
         }
       }
@@ -7566,19 +7872,19 @@
         }
       }
     },
-    "They work in any app. Each one needs ⌘ or ⌃. Escape cancels.": {
+    "They work in any app, and all but the first only while recording. Each one needs ⌘ or ⌃. Escape cancels.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They work in any app. Each one needs ⌘ or ⌃. Escape cancels."
+            "value": "They work in any app, and all but the first only while recording. Each one needs ⌘ or ⌃. Escape cancels."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Funcionam em qualquer app. Cada um precisa de ⌘ ou ⌃. Escape cancela."
+            "value": "Funcionam em qualquer app, e todos menos o primeiro só durante uma gravação. Cada um precisa de ⌘ ou ⌃. Escape cancela."
           }
         }
       }
@@ -7855,6 +8161,23 @@
         }
       }
     },
+    "Top edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top edge"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margem de cima"
+          }
+        }
+      }
+    },
     "Top left": {
       "extractionState": "manual",
       "localizations": {
@@ -7957,6 +8280,23 @@
         }
       }
     },
+    "Tutorial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutorial"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutorial"
+          }
+        }
+      }
+    },
     "Type the shortcut…": {
       "extractionState": "manual",
       "localizations": {
@@ -7987,6 +8327,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anular"
+          }
+        }
+      }
+    },
+    "Unmute the microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmute the microphone"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltar a ligar o microfone"
+          }
+        }
+      }
+    },
+    "Use all of it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use all of it"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar tudo"
           }
         }
       }

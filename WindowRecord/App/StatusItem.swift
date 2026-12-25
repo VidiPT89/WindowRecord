@@ -81,6 +81,14 @@ private struct MenuBarPanel: View {
                 }
             }
             SourceToggles()
+            let setups = model.settings.values.setups
+            if !setups.isEmpty {
+                Menu {
+                    ForEach(setups) { setup in
+                        Button { model.use(setup); start(setup.mode) } label: { Label(setup.name, systemImage: setup.mode.symbol) }
+                    }
+                } label: { Label(L("Record with a setup"), systemImage: "bookmark") }
+            }
             let recent = Array(model.library.items.sorted { $0.project.createdAt > $1.project.createdAt }.prefix(3))
             if !recent.isEmpty {
                 Divider()

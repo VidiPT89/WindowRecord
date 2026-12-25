@@ -8,12 +8,14 @@ struct PreviewStage: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let full = editor.edits.canvas.size(source: editor.project.pixelSize)
+            let full = editor.cropPicture == nil ? editor.edits.canvas.size(source: editor.project.pixelSize) : editor.project.pixelSize
             let room = CGSize(width: max(1, geometry.size.width - Tokens.Space.xl * 2), height: max(1, geometry.size.height - Tokens.Space.l * 2))
             let scale = full.width > 0 ? min(room.width / full.width, room.height / full.height) : 1
             let size = CGSize(width: full.width * scale, height: full.height * scale)
             ZStack {
-                if editor.hasPicture {
+                if let picture = editor.cropPicture {
+                    CropStage(editor: editor, picture: picture, size: size).transition(.opacity)
+                } else if editor.hasPicture {
                     ZStack {
                         if let still = editor.still {
                             Image(decorative: still, scale: 1).resizable()
@@ -39,6 +41,101 @@ struct PreviewStage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Tokens.Palette.well)
+    }
+}
+
+/// The whole recording, with the part that stays in the light.
+private struct CropStage: View {
+    let editor: EditorModel
+    let picture: CGImage
+    let size: CGSize
+    @State private var start: CGRect?
+
+    private struct Handle: Identifiable {
+        let x: Int, y: Int
+        var id: Int { x * 3 + y }
+        @MainActor var title: String {
+            switch (x, y) {
+            case (-1, _): L("Left edge")
+            case (1, _): L("Right edge")
+            case (_, -1): L("Top edge")
+            default: L("Bottom edge")
+            }
+        }
+    }
+
+    private static let handles = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)].map { Handle(x: $0.0, y: $0.1) }
+
+    var body: some View {
+        let area = editor.project.usedArea
+        let rect = CGRect(x: area.minX * size.width, y: area.minY * size.height, width: area.width * size.width, height: area.height * size.height)
+        let pixels = editor.project.pixelSize
+        ZStack(alignment: .topLeading) {
+            Image(decorative: picture, scale: 1).resizable()
+            Path { path in
+                path.addRect(CGRect(origin: .zero, size: size))
+                path.addRect(rect)
+            }
+            .fill(.black.opacity(0.62), style: FillStyle(eoFill: true))
+            Path { path in
+                for part in [1.0 / 3, 2.0 / 3] {
+                    path.move(to: CGPoint(x: rect.minX + rect.width * part, y: rect.minY))
+                    path.addLine(to: CGPoint(x: rect.minX + rect.width * part, y: rect.maxY))
+                    path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * part))
+                    path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * part))
+                }
+            }
+            .stroke(.white.opacity(start == nil ? 0.18 : 0.45), lineWidth: 1)
+            Rectangle().strokeBorder(Tokens.Palette.nightLens, lineWidth: 2).contentShape(Rectangle())
+                .frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
+                .gesture(drag { from, by in from.offsetBy(dx: by.width, dy: by.height).kept(in: CanvasSettings.whole) })
+                .accessibilityHidden(true)
+            Text(verbatim: "\(Int((area.width * pixels.width).rounded())) × \(Int((area.height * pixels.height).rounded()))")
+                .font(Tokens.Typography.captionStrong).monospacedDigit().foregroundStyle(Tokens.Palette.paper)
+                .padding(.horizontal, Tokens.Space.m).padding(.vertical, Tokens.Space.xs)
+                .background(Tokens.Palette.night.opacity(0.85), in: Capsule())
+                .position(x: rect.midX, y: rect.midY).allowsHitTesting(false)
+            ForEach(Self.handles) { handle in
+                let isCorner = handle.x != 0 && handle.y != 0
+                Capsule().fill(.white).shadow(radius: 2)
+                    .frame(width: handle.y == 0 ? 6 : (isCorner ? 13 : 26), height: handle.x == 0 ? 6 : (isCorner ? 13 : 26))
+                    .padding(8).contentShape(Rectangle())
+                    .position(x: rect.midX + CGFloat(handle.x) * rect.width / 2, y: rect.midY + CGFloat(handle.y) * rect.height / 2)
+                    .gesture(drag { from, by in resized(from, by, handle) })
+                    .accessibilityElement()
+                    .accessibilityLabel(handle.title)
+                    .accessibilityValue(Fmt.percent(handle.x != 0 ? (handle.x < 0 ? area.minX : area.maxX) : (handle.y < 0 ? area.minY : area.maxY)))
+                    .accessibilityAdjustableAction { direction in
+                        let step = direction == .increment ? 0.02 : -0.02
+                        editor.crop(resized(area, CGSize(width: step, height: step), handle))
+                    }
+                    .accessibilityHidden(isCorner)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("Crop"))
+    }
+
+    private func resized(_ from: CGRect, _ by: CGSize, _ handle: Handle) -> CGRect {
+        let least = CanvasSettings.smallest(source: editor.project.pixelSize)
+        var minX = from.minX, maxX = from.maxX, minY = from.minY, maxY = from.maxY
+        if handle.x < 0 { minX = min(max(minX + by.width, 0), maxX - least.width) }
+        if handle.x > 0 { maxX = max(min(maxX + by.width, 1), minX + least.width) }
+        if handle.y < 0 { minY = min(max(minY + by.height, 0), maxY - least.height) }
+        if handle.y > 0 { maxY = max(min(maxY + by.height, 1), minY + least.height) }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    private func drag(_ make: @escaping (CGRect, CGSize) -> CGRect) -> some Gesture {
+        // Measured on the window: the handle moves with the pointer.
+        DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { value in
+            let from = start ?? editor.project.usedArea
+            start = from
+            editor.crop(make(from, CGSize(width: value.translation.width / size.width, height: value.translation.height / size.height)))
+        }.onEnded { _ in start = nil }
     }
 }
 

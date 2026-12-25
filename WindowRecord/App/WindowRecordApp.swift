@@ -148,6 +148,7 @@ struct AppCommands: Commands {
             Button(model.recorder.phase == .paused ? L("Resume") : L("Pause")) { model.perform(.pause) }.disabled(!model.recorder.isRecording)
             Button(L("Add a marker")) { model.perform(.marker) }.disabled(model.recorder.phase != .recording)
             Button(L("Draw on screen")) { model.perform(.draw) }.disabled(!model.recorder.isRecording)
+            Button(model.recorder.isMuted ? L("Unmute the microphone") : L("Mute the microphone")) { model.perform(.mute) }.disabled(!model.recorder.isRecording || !model.recorder.hasMicrophone)
             Divider()
             Button(L("Take a screenshot")) { model.takeScreenshot() }.keyboardShortcut("s", modifiers: [.command, .shift])
         }
@@ -161,6 +162,8 @@ struct AppCommands: Commands {
             }
         }
         CommandGroup(replacing: .help) {
+            Button(L("Show the welcome guide")) { model.showGuide() }.disabled(model.recorder.isActive)
+            Divider()
             Button(L("WindowRecord website")) { openURL(Links.websiteURL) }
             Button(L("WindowRecord on GitHub")) { openURL(Links.repository) }
             Button(L("Privacy policy")) { openURL(Links.privacy) }

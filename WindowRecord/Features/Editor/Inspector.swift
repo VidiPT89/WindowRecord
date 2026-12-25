@@ -86,6 +86,7 @@ struct Inspector: View {
             default: break
             }
         }
+        .onChange(of: tab) { editor.endCropping() }
     }
 }
 
@@ -212,6 +213,14 @@ private struct StylePanel: View {
         if editor.edits.canvas.aspect != .original {
             ChoiceBar(label: L("Framing"), options: [.init(value: .fit, title: L("Show everything")), .init(value: .follow, title: editor.hasPointer ? L("Follow the action") : L("Fill"))], selection: editor.binding(\.canvas.framing))
         }
+        HStack {
+            Button(editor.cropPicture == nil ? L("Crop the picture") : L("Done")) {
+                withAnimation(Tokens.Motion.ease) { editor.cropPicture == nil ? editor.startCropping() : editor.endCropping() }
+            }
+            .buttonStyle(SoftButtonStyle(isSelected: editor.cropPicture != nil)).accessibilityIdentifier("crop")
+            if editor.edits.canvas.crop != nil { Button(L("Use all of it")) { editor.crop(nil) }.buttonStyle(SoftButtonStyle()) }
+        }
+        if editor.cropPicture != nil { Note(L("Drag the edges to leave out what is not needed. The recording itself is not changed.")) }
     }
 
     private func save() {

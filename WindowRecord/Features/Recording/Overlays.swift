@@ -142,6 +142,7 @@ struct FloatingBar: View {
         .animation(Tokens.Motion.adaptive(Tokens.Motion.spring, reduceMotion), value: stays)
         .animation(Tokens.Motion.adaptive(Tokens.Motion.spring, reduceMotion), value: controller.isDrawing)
         .animation(Tokens.Motion.ease, value: isPaused)
+        .animation(Tokens.Motion.ease, value: controller.isMuted)
         .onHover { hover($0) }
         .onAppear { hover(false) }
         .accessibilityElement(children: .contain)
@@ -169,8 +170,16 @@ struct FloatingBar: View {
                 .accessibilityIdentifier("bar.time")
         }
         .padding(.horizontal, Tokens.Space.xs)
+        // Seen even when the bar is small: a muted microphone is easy to forget.
+        if controller.isMuted, !stays {
+            Image(systemName: "mic.slash.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Tokens.Palette.nightAmber).accessibilityLabel(L("Microphone muted"))
+        }
         if stays {
-            if controller.hasMicrophone { LevelMeter(level: controller.status.microphoneLevel, bars: 8, tint: Tokens.Palette.nightSuccess).padding(.horizontal, Tokens.Space.xs) }
+            if controller.hasMicrophone {
+                button(controller.isMuted ? "mic.slash.fill" : "mic.fill", controller.isMuted ? L("Unmute the microphone") : L("Mute the microphone"),
+                       tint: controller.isMuted ? Tokens.Palette.nightAmber : Tokens.Palette.paper) { controller.toggleMute() }.accessibilityIdentifier("bar.mute")
+                LevelMeter(level: controller.status.microphoneLevel, bars: 8, tint: Tokens.Palette.nightSuccess).padding(.trailing, Tokens.Space.xs)
+            }
             divider
             button("stop.fill", L("Finish"), tint: Tokens.Palette.nightRecord) { controller.finish() }.accessibilityIdentifier("bar.finish")
             button(isPaused ? "play.fill" : "pause.fill", isPaused ? L("Resume") : L("Pause")) { controller.togglePause() }.accessibilityIdentifier("bar.pause")

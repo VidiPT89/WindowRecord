@@ -44,6 +44,26 @@ struct SavedLook: Codable, Hashable, Identifiable {
     var look: Look
 }
 
+/// Everything about how to record, except which window or app, under a name.
+/// New properties have to be optional: the saved ones do not have them.
+struct SavedSetup: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name: String
+    var mode: CaptureMode
+    var systemAudio: Bool
+    var microphone: Bool
+    var camera: Bool
+    var microphoneID: String?
+    var cameraID: String?
+    var area: SavedArea?
+    var frameRate: Int
+    var quality: RecordingQuality
+    var countdown: Int
+    var autoStopMinutes: Int
+    var hidesDesktopIcons: Bool
+    var excludedApps: [String]
+}
+
 /// Everything the app remembers. Stored as one piece of JSON, so a new option never needs a migration.
 struct Preferences: Codable, Equatable {
     var appearance = AppAppearance.system
@@ -81,8 +101,43 @@ struct Preferences: Codable, Equatable {
 
     var look = Look()
     var savedLooks: [SavedLook] = []
+    var setups: [SavedSetup] = []
     var export = ExportPreset.share.settings
     var exportBookmark: Data?
+
+    /// What is chosen now, as a setup.
+    func setup(named name: String, id: UUID = UUID()) -> SavedSetup {
+        SavedSetup(id: id, name: name, mode: mode, systemAudio: systemAudio, microphone: microphone, camera: camera, microphoneID: microphoneID, cameraID: cameraID,
+                   area: mode == .area ? lastArea : nil, frameRate: frameRate, quality: quality, countdown: countdown, autoStopMinutes: autoStopMinutes,
+                   hidesDesktopIcons: hidesDesktopIcons, excludedApps: excludedApps)
+    }
+
+    func isUsing(_ setup: SavedSetup) -> Bool { self.setup(named: setup.name, id: setup.id) == setup }
+
+    mutating func use(_ setup: SavedSetup) {
+        mode = setup.mode
+        systemAudio = setup.systemAudio
+        microphone = setup.microphone
+        camera = setup.camera
+        microphoneID = setup.microphoneID
+        cameraID = setup.cameraID
+        if let area = setup.area { lastArea = area }
+        frameRate = setup.frameRate
+        quality = setup.quality
+        countdown = setup.countdown
+        autoStopMinutes = setup.autoStopMinutes
+        hidesDesktopIcons = setup.hidesDesktopIcons
+        excludedApps = setup.excludedApps
+    }
+
+    /// A name that exists is replaced, not repeated.
+    mutating func save(setupNamed name: String) {
+        if let index = setups.firstIndex(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) {
+            setups[index] = setup(named: name, id: setups[index].id)
+        } else {
+            setups.append(setup(named: name))
+        }
+    }
 }
 
 struct SavedArea: Codable, Equatable {

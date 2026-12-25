@@ -38,6 +38,7 @@ struct HomeView: View {
                     SourceToggles()
                     Divider()
                     RecordRow()
+                    if !model.settings.values.setups.isEmpty { SetupStrip().transition(.opacity) }
                 }
                 .padding(Tokens.Space.l)
                 .card()
@@ -351,6 +352,7 @@ private struct RecordRow: View {
                 Text(L("%@ starts and finishes from anywhere", HotKeyAction.record.current.display)).font(Tokens.Typography.caption).foregroundStyle(Tokens.Palette.secondary)
             }
             Spacer()
+            SaveSetupButton()
         }
     }
 
@@ -368,6 +370,75 @@ private struct RecordRow: View {
         if values.camera, CaptureMode.main.contains(values.mode) { parts.append(L("Camera")) }
         if values.microphone { parts.append(L("Microphone")) }
         if values.systemAudio { parts.append(L("System sound")) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Setups
+
+/// Ways of recording that were given a name. One click brings everything back.
+private struct SetupStrip: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let setups = model.settings.values.setups
+        HStack(spacing: Tokens.Space.m) {
+            Text(L("Setups")).font(Tokens.Typography.strong).foregroundStyle(Tokens.Palette.secondary)
+            ScrollView(.horizontal) {
+                HStack(spacing: Tokens.Space.s) {
+                    ForEach(setups) { setup in
+                        Button { withAnimation(Tokens.Motion.quick) { model.use(setup) } } label: { Label(setup.name, systemImage: setup.mode.symbol) }
+                            .buttonStyle(SoftButtonStyle(isSelected: model.settings.values.isUsing(setup)))
+                            .help(setup.explanation)
+                            .accessibilityHint(setup.explanation)
+                            .contextMenu {
+                                Button(L("Replace with what is chosen now")) { model.settings.values.save(setupNamed: setup.name) }
+                                Button(L("Delete"), role: .destructive) { withAnimation(Tokens.Motion.spring) { model.settings.values.setups.removeAll { $0.id == setup.id } } }
+                            }
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+        }
+    }
+}
+
+private struct SaveSetupButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var isNaming = false
+    @State private var name = ""
+
+    var body: some View {
+        Button { name = ""; isNaming = true } label: { Label(L("Save this setup"), systemImage: "bookmark") }
+            .buttonStyle(SoftButtonStyle())
+            .fixedSize()
+            .help(L("Keeps the source, the camera, the sound, the quality and the countdown under a name"))
+            .accessibilityIdentifier("saveSetup")
+            .popover(isPresented: $isNaming, arrowEdge: .bottom) {
+                HStack {
+                    TextField(L("Name"), text: $name).textFieldStyle(.roundedBorder).frame(width: 180).onSubmit(save)
+                    Button(L("Save"), action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                .padding(Tokens.Space.m)
+            }
+    }
+
+    private func save() {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        withAnimation(Tokens.Motion.spring) { model.settings.values.save(setupNamed: name) }
+        isNaming = false
+    }
+}
+
+extension SavedSetup {
+    @MainActor var explanation: String {
+        var parts = [mode.title]
+        if CaptureMode.main.contains(mode) { parts.append(L("%lld fps", frameRate)) }
+        if camera, CaptureMode.main.contains(mode) { parts.append(L("Camera")) }
+        if microphone { parts.append(L("Microphone")) }
+        if systemAudio { parts.append(L("System sound")) }
         return parts.joined(separator: " · ")
     }
 }

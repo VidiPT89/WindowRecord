@@ -76,6 +76,14 @@ final class AppModel {
         updateSources()
         await catalog.refresh(demo: isDemo)
         switch AppEnvironment.initialScreen {
+        case "home" where isDemo:
+            settings.values.microphone = true
+            settings.values.save(setupNamed: L("Tutorial"))
+            settings.values.setups.append(SavedSetup(name: L("Meeting"), mode: .window, systemAudio: true, microphone: true, camera: true, frameRate: 30, quality: .standard, countdown: 0, autoStopMinutes: 60, hidesDesktopIcons: false, excludedApps: []))
+        case "crop":
+            if let item = library.visible.first { edit(item) }
+            editor?.change { $0.canvas.crop = CGRect(x: 0.12, y: 0.1, width: 0.7, height: 0.72) }
+            editor?.startCropping()
         case "library": section = .library
         case "editor": if let item = library.visible.first { edit(item) }
         case "exports": library.visible.prefix(2).forEach(quickExport)
@@ -253,7 +261,24 @@ final class AppModel {
         case .pause: recorder.togglePause()
         case .marker: recorder.addMarker()
         case .draw: recorder.toggleDrawing()
+        case .mute: recorder.toggleMute()
         }
+    }
+
+    func use(_ setup: SavedSetup) {
+        settings.values.use(setup)
+        updateSources()
+    }
+
+    func showGuide() {
+        closeEditor()
+        section = .home
+        settings.values.finishedGuide = false
+        showMainWindow(true)
+    }
+
+    func imageSaved(_ url: URL) {
+        toast = Toast(symbol: "checkmark.circle.fill", text: L("“%@” is ready", url.lastPathComponent), actionTitle: L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
     }
 
     private func finished(_ outcome: RecordingController.Outcome) {

@@ -258,7 +258,7 @@ private struct ShortcutSettings: View {
                     }
                 }
                 if let message { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Tokens.Palette.amber) }
-            } footer: { Text(L("They work in any app. Each one needs ⌘ or ⌃. Escape cancels.")) }
+            } footer: { Text(L("They work in any app, and all but the first only while recording. Each one needs ⌘ or ⌃. Escape cancels.")) }
             SwiftUI.Section { Button(L("Restore the original shortcuts")) { stop(); message = nil; settings.values.hotKeys = [:] }.disabled(settings.values.hotKeys.isEmpty) }
         }
         .onDisappear { stop() }

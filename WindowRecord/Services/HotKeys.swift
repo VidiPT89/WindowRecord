@@ -51,7 +51,7 @@ struct HotKey: Codable, Hashable {
 }
 
 enum HotKeyAction: String, CaseIterable, Identifiable {
-    case record, pause, marker, draw
+    case record, pause, marker, draw, mute
     var id: String { rawValue }
 
     var standard: HotKey {
@@ -60,6 +60,7 @@ enum HotKeyAction: String, CaseIterable, Identifiable {
         case .pause: HotKey(keyCode: kVK_ANSI_P, modifiers: cmdKey | optionKey)
         case .marker: HotKey(keyCode: kVK_ANSI_M, modifiers: cmdKey | optionKey)
         case .draw: HotKey(keyCode: kVK_ANSI_D, modifiers: cmdKey | optionKey)
+        case .mute: HotKey(keyCode: kVK_ANSI_U, modifiers: cmdKey | optionKey)
         }
     }
 
@@ -69,6 +70,7 @@ enum HotKeyAction: String, CaseIterable, Identifiable {
         case .pause: L("Pause or resume")
         case .marker: L("Add a marker")
         case .draw: L("Draw on screen")
+        case .mute: L("Mute or unmute the microphone")
         }
     }
 
@@ -82,8 +84,10 @@ final class HotKeyCenter {
     var perform: (HotKeyAction) -> Void = { _ in }
     /// Shortcuts another app already owns.
     private(set) var refused: Set<HotKeyAction> = []
-    private var references: [EventHotKeyRef] = []
+    private var references: [HotKeyAction: EventHotKeyRef] = [:]
     private var isInstalled = false
+    /// Only the shortcut that starts a recording is taken from the other apps all the time.
+    var isRecording = false { didSet { if isRecording != oldValue { reload() } } }
 
     func reload() {
         guard !AppEnvironment.isTesting else { return }
@@ -95,17 +99,19 @@ final class HotKeyCenter {
             var reference: EventHotKeyRef?
             let id = EventHotKeyID(signature: 0x5752_4543, id: UInt32(index))
             if RegisterEventHotKey(key.keyCode, key.modifiers, id, GetApplicationEventTarget(), 0, &reference) == noErr, let reference {
-                references.append(reference)
+                references[action] = reference
             } else {
                 refused.insert(action)
             }
         }
+        guard !isRecording else { return }
+        for action in HotKeyAction.allCases where action != .record { references.removeValue(forKey: action).map { _ = UnregisterEventHotKey($0) } }
     }
 
     /// While a new shortcut is being typed the current ones must not fire.
     func suspend() {
-        references.forEach { UnregisterEventHotKey($0) }
-        references = []
+        references.values.forEach { UnregisterEventHotKey($0) }
+        references = [:]
     }
 
     private func install() {

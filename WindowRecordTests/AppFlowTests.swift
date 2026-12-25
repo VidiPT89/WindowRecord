@@ -42,7 +42,12 @@ struct AppFlowTests {
         try await Task.sleep(for: .milliseconds(700))
         #expect(model.recorder.status.elapsed == paused)
         model.recorder.togglePause()
+        model.recorder.toggleMute()
+        #expect(model.recorder.isMuted)
         await wait { model.recorder.status.elapsed > paused + 0.8 }
+        #expect(model.recorder.status.microphoneLevel == 0)
+        model.recorder.toggleMute()
+        #expect(!model.recorder.isMuted)
         model.recorder.finish()
         await wait { model.recorder.phase == .idle }
 
@@ -256,6 +261,49 @@ struct AppFlowTests {
         editor.trimStart()
         try await Task.sleep(for: .milliseconds(500))
         #expect(editor.playhead >= before - 0.1 && editor.playhead < before + 1.5)
+        model.closeEditor()
+    }
+
+    @Test func aSetupBringsEverythingBack() {
+        let before = model.settings.values
+        defer { model.settings.values = before }
+        model.settings.values.mode = .area
+        model.settings.values.lastArea = SavedArea(displayID: 1, rect: CGRect(x: 1, y: 2, width: 300, height: 200))
+        model.settings.values.microphone = true
+        model.settings.values.countdown = 10
+        model.settings.values.save(setupNamed: "Lesson")
+        let setup = model.settings.values.setups[0]
+        #expect(model.settings.values.isUsing(setup))
+        model.settings.values.mode = .display
+        model.settings.values.countdown = 0
+        model.settings.values.microphone = false
+        model.settings.values.lastArea = nil
+        #expect(!model.settings.values.isUsing(setup))
+        model.use(setup)
+        #expect(model.settings.values.isUsing(setup) && model.settings.values.lastArea == setup.area)
+        // The same name replaces, whatever the capitals.
+        model.settings.values.countdown = 5
+        model.settings.values.save(setupNamed: "lesson")
+        #expect(model.settings.values.setups.map(\.countdown) == [5] && model.settings.values.setups[0].id == setup.id)
+    }
+
+    @Test func croppingAndSavingAMoment() async throws {
+        try await ready()
+        model.edit(try #require(model.library.items.first { $0.project.kind != .image && $0.project.hasPicture }))
+        let editor = try #require(model.editor)
+        await wait { editor.isReady }
+        editor.startCropping()
+        await wait { editor.cropPicture != nil }
+        #expect(editor.cropPicture != nil)
+        editor.crop(CGRect(x: 0.25, y: 0, width: 0.5, height: 1))
+        editor.endCropping()
+        editor.seek(to: editor.duration / 2)
+        let url = try await editor.saveImage(.png)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let image = try #require(NSImage(contentsOf: url)?.representations.first)
+        #expect(image.pixelsWide == Int(editor.project.pixelWidth / 2) && image.pixelsHigh == Int(editor.project.pixelHeight))
+        editor.crop(CanvasSettings.whole)
+        #expect(editor.edits.canvas.crop == nil)
         model.closeEditor()
     }
 

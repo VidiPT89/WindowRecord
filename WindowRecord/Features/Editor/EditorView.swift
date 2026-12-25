@@ -14,7 +14,7 @@ struct EditorView: View {
                 VStack(spacing: 0) {
                     PreviewStage(editor: editor).frame(maxWidth: .infinity, maxHeight: .infinity)
                     if !editor.isStill {
-                        Transport(editor: editor)
+                        Transport(editor: editor, saveFrame: saveFrame).disabled(editor.cropPicture != nil)
                         TimelinePanel(editor: editor)
                     }
                 }
@@ -53,10 +53,23 @@ struct EditorView: View {
         .frame(height: 52)
     }
 
+    private func saveFrame() {
+        guard editor.hasPicture, !editor.isStill else { return }
+        editor.pause()
+        Task {
+            do { model.imageSaved(try await editor.saveImage(.png)) } catch { model.show(describe(error)) }
+        }
+    }
+
     /// Plain keys belong to the editor, unless something is being typed.
     private func handle(_ event: NSEvent) -> Bool {
         guard let window = event.window, window.attachedSheet == nil, window.sheetParent == nil, window.identifier?.rawValue.hasPrefix(WindowID.main) == true, !(window.firstResponder is NSText),
-              event.modifierFlags.intersection([.command, .control, .option]).isEmpty, !editor.isStill || event.keyCode == 51 else { return false }
+              event.modifierFlags.intersection([.command, .control, .option]).isEmpty, !editor.isStill || editor.cropPicture != nil || event.keyCode == 51 else { return false }
+        if editor.cropPicture != nil {
+            guard [36, 53, 76].contains(event.keyCode) else { return false }
+            withAnimation(Tokens.Motion.ease) { editor.endCropping() }
+            return true
+        }
         switch event.keyCode {
         case 49:
             // With keyboard navigation on, the space bar presses the focused button.
@@ -79,6 +92,7 @@ struct EditorView: View {
             case "o": editor.trimEnd()
             case "s": editor.split()
             case "z": editor.addZoom()
+            case "f": saveFrame()
             default: return false
             }
         }
@@ -88,6 +102,7 @@ struct EditorView: View {
 
 private struct Transport: View {
     let editor: EditorModel
+    let saveFrame: () -> Void
 
     var body: some View {
         HStack(spacing: Tokens.Space.s) {
@@ -108,6 +123,7 @@ private struct Transport: View {
             IconButton(symbol: "arrow.right.to.line", title: L("End the video here (O)")) { editor.trimEnd() }
             IconButton(symbol: "scissors", title: L("Split here (S)")) { editor.split() }.accessibilityIdentifier("split")
             if editor.hasPicture { IconButton(symbol: "plus.magnifyingglass", title: L("Add a zoom here (Z)")) { withAnimation(Tokens.Motion.elastic) { editor.addZoom() } }.accessibilityIdentifier("addZoom") }
+            if editor.hasPicture { IconButton(symbol: "photo.badge.arrow.down", title: L("Save this moment as an image (F)"), action: saveFrame).accessibilityIdentifier("saveFrame") }
         }
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.s)

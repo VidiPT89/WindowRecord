@@ -3,6 +3,7 @@ import AppKit
 import CoreImage
 import Observation
 import RecordCore
+import UniformTypeIdentifiers
 
 /// One recording open for editing. Times on the timeline are always times of the recording, cut or not.
 @MainActor @Observable
@@ -23,8 +24,10 @@ final class EditorModel {
     var problem: String?
     /// Seconds of the recording.
     private(set) var playhead = 0.0
-    var selection: Selection?
+    var selection: Selection? { didSet { if selection != nil { cropPicture = nil } } }
     var isExporting = false
+    /// The whole recorded picture, while the crop is being chosen.
+    private(set) var cropPicture: CGImage?
     /// Pauses waiting for a decision. Nil when nobody is looking for them.
     var silences: [SilenceCut]?
     var voiceWork: VoiceWork?
@@ -254,12 +257,46 @@ final class EditorModel {
         }
     }
 
-    /// The still at full size, ready to be saved.
+    /// The still, or the moment of the video that is being seen, at full size and ready to be saved.
     func finishedImage() async -> CGImage? {
-        guard let source else { return nil }
         let plan = plan, size = edits.canvas.size(source: project.pixelSize)
+        guard isStill else {
+            guard let scene, hasPicture else { return nil }
+            let cuts = playedTimeline ?? timeline
+            let generator = AVAssetImageGenerator(asset: scene.composition)
+            generator.videoComposition = SceneBuilder.videoComposition(for: scene, plan: plan, size: size, frameRate: 60)
+            generator.requestedTimeToleranceBefore = .zero
+            generator.requestedTimeToleranceAfter = .zero
+            return try? await generator.image(at: CMTime(seconds: min(cuts.outputTime(source: playhead), max(0, cuts.outputDuration - 0.02)), preferredTimescale: 60_000)).image
+        }
+        guard let source else { return nil }
         let picture = source
         return await Task.detached(priority: .userInitiated) { SceneRenderer.shared.cgImage(plan, at: 0, screen: picture, size: size) }.value
+    }
+
+    /// Saves what is being seen in the folder of the exports.
+    func saveImage(_ type: UTType) async throws -> URL {
+        let name = isStill ? project.name : "\(project.name) \(Fmt.clock(timeline.outputTime(source: playhead)).replacingOccurrences(of: ":", with: "."))"
+        guard let image = await finishedImage() else { throw RecordError.exportFailed("image") }
+        let folder = AppSettings.shared.exportFolder
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = RecordingPackage.freeURL(name: name, extension: type == .png ? "png" : "jpg", in: folder)
+        try RecordingPackage.write(image, to: url, type: type)
+        return url
+    }
+
+    // MARK: Crop
+
+    func startCropping() {
+        pause()
+        selection = nil
+        Task { cropPicture = await package.frame(project, at: playhead, maximumSize: CGSize(width: 1920, height: 1920)) }
+    }
+
+    func endCropping() { cropPicture = nil }
+
+    func crop(_ area: CGRect?) {
+        change("crop") { $0.canvas.crop = area.flatMap { $0.width > 0.999 && $0.height > 0.999 ? nil : $0 } }
     }
 
     private func scheduleRebuild() {

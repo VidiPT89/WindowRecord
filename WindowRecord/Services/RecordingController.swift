@@ -15,7 +15,7 @@ final class RecordingController {
         case failed(String)
     }
 
-    private(set) var phase = Phase.idle
+    private(set) var phase = Phase.idle { didSet { HotKeyCenter.shared.isRecording = isRecording } }
     private(set) var status = RecordingStatus()
     private(set) var markers = 0
     private(set) var target: CaptureTarget?
@@ -23,6 +23,7 @@ final class RecordingController {
     private(set) var isDemo = false
     private(set) var hasMicrophone = false
     private(set) var hasCamera = false
+    private(set) var isMuted = false
     var showsCamera = true { didSet { bubble?.setVisible(showsCamera) } }
     var isDrawing = false { didSet { if isDrawing != oldValue { board?.setActive(isDrawing) } } }
     var tool = DrawingTool.pen
@@ -77,6 +78,7 @@ final class RecordingController {
         silence = 0
         hasLostMicrophone = false
         hasLostCamera = false
+        isMuted = false
         status = RecordingStatus()
         isDrawing = false
         showsCamera = true
@@ -252,6 +254,13 @@ final class RecordingController {
         }
     }
 
+    /// The microphone stays on, but what it hears is not recorded.
+    func toggleMute() {
+        guard isRecording, hasMicrophone, let writer else { return }
+        isMuted.toggle()
+        writer.setMicrophoneMuted(isMuted, at: Self.now)
+    }
+
     func addMarker() {
         guard phase == .recording else { return }
         writer?.event(RecordedEvent(t: 0, kind: .marker), at: Self.now)
@@ -284,7 +293,7 @@ final class RecordingController {
         ticks += 1
 
         if hasMicrophone, phase == .recording {
-            silence = new.microphoneLevel < 0.05 ? silence + 0.1 : 0
+            silence = isMuted ? 0 : new.microphoneLevel < 0.05 ? silence + 0.1 : 0
         }
         guard ticks % 20 == 0 else { return }
         let free = Self.freeSpace()
