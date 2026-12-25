@@ -1,0 +1,57 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WindowRecord uses the camera only while you have it turned on, to add you to your recordings."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O WindowRecord só usa a câmara enquanto a tiver ligada, para juntar a sua imagem às gravações."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WindowRecord uses the microphone only while you have it turned on, to add your voice to your recordings."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O WindowRecord só usa o microfone enquanto o tiver ligado, para juntar a sua voz às gravações."
+          }
+        }
+      }
+    },
+    "WindowRecord recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WindowRecord recording"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravação do WindowRecord"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
