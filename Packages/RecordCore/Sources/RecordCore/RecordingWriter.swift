@@ -155,9 +155,7 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
                 if track == .system { system = file; project.media.system = name } else { microphone = file; project.media.microphone = name }
                 try? package.save(project)
             }
-            // Interfaces with many inputs: the first two are kept.
-            let kept = channels <= 2 ? heard : (0..<(heard.count / channels)).flatMap { [heard[$0 * channels], heard[$0 * channels + 1]] }
-            file?.append(kept, rate: rate, at: time)
+            file?.append(AudioSamples.stereo(heard, channels: channels), rate: rate, at: time)
             beat(time)
         }
     }

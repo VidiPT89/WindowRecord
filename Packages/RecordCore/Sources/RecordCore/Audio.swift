@@ -42,6 +42,14 @@ struct AudioAligner {
 }
 
 enum AudioSamples {
+    /// The first two channels, for interfaces with many inputs.
+    static func stereo(_ samples: [Float], channels: Int) -> [Float] {
+        guard channels > 2 else { return samples }
+        var kept: [Float] = []
+        for start in stride(from: 0, to: samples.count - 1, by: channels) { kept += samples[start...start + 1] }
+        return kept
+    }
+
     /// Reads any linear PCM buffer as interleaved floats.
     static func read(_ buffer: CMSampleBuffer) -> (samples: [Float], rate: Double, channels: Int)? {
         guard let description = CMSampleBufferGetFormatDescription(buffer),
@@ -197,7 +205,9 @@ enum ToneFile {
             let rate = 48_000.0
             let samples = (0..<Int(rate * 0.045)).map { index -> Float in
                 let t = Double(index) / rate
-                return Float((sin(2 * .pi * 1900 * t) * 0.5 + sin(2 * .pi * 3300 * t) * 0.25) * exp(-t * 160))
+                let low: Double = sin(2 * .pi * 1900 * t) * 0.5
+                let high: Double = sin(2 * .pi * 3300 * t) * 0.25
+                return Float((low + high) * exp(-t * 160))
             }
             try write(samples, rate: rate, to: url)
             return url

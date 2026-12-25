@@ -120,6 +120,12 @@ extension MediaTests { @Suite(.serialized) struct RecordingTests {
         #expect(events.markers.count == 2 && abs(events.markers[1] - 2) < 0.001)
     }
 
+    @Test func theFirstTwoChannelsAreKept() {
+        #expect(AudioSamples.stereo([1, 2, 3, 4, 5, 6, 7, 8], channels: 4) == [1, 2, 5, 6])
+        #expect(AudioSamples.stereo([1, 2, 3, 4, 5, 6], channels: 3) == [1, 2, 4, 5])
+        #expect(AudioSamples.stereo([1, 2, 3], channels: 1) == [1, 2, 3])
+    }
+
     @Test func mutingTheMicrophoneWritesSilenceAndKeepsThePlace() async throws {
         let folder = TempFolder()
         let package = try RecordingPackage.create(named: "Mute", in: folder.url)
