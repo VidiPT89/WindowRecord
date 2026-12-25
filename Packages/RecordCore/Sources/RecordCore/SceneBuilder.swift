@@ -1,0 +1,208 @@
+@preconcurrency import AVFoundation
+
+/// The tracks of a recording, opened once and used for every preview and export.
+public struct RecordingMedia: @unchecked Sendable {
+    struct Source {
+        var asset: AVURLAsset
+        var track: AVAssetTrack
+        var range: CMTimeRange
+    }
+
+    public let packageURL: URL
+    let screen: Source?
+    let camera: Source?
+    let system: Source?
+    let microphone: Source?
+    let click: Source?
+    /// EXIF orientation of the picture. 1 unless it is an imported video filmed on its side.
+    public let rotation: Int
+    public var hasSystemAudio: Bool { system != nil }
+    public var hasMicrophone: Bool { microphone != nil }
+
+    public static func open(_ project: Project, in packageURL: URL) async -> RecordingMedia {
+        func clickSource() async -> Source? {
+            guard let url = try? ToneFile.click() else { return nil }
+            return await source(at: url, .audio)
+        }
+        func source(_ name: String?, _ type: AVMediaType) async -> Source? {
+            guard let name else { return nil }
+            return await source(at: packageURL.appendingPathComponent(name), type)
+        }
+        func source(at url: URL, _ type: AVMediaType) async -> Source? {
+            let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+            guard let track = try? await asset.loadTracks(withMediaType: type).first, let range = try? await track.load(.timeRange) else { return nil }
+            return Source(asset: asset, track: track, range: range)
+        }
+        let isStill = project.kind == .image
+        let screen = isStill ? nil : await source(project.media.screen, .video)
+        var rotation = 1
+        if let transform = try? await screen?.track.load(.preferredTransform) {
+            rotation = Self.orientation(transform)
+        }
+        return RecordingMedia(packageURL: packageURL, screen: screen, camera: await source(project.media.camera, .video),
+                              system: await source(project.media.system, .audio), microphone: await source(project.media.microphone, .audio),
+                              click: await clickSource(),
+                              rotation: rotation)
+    }
+
+    static func orientation(_ transform: CGAffineTransform) -> Int {
+        switch (atan2(transform.b, transform.a) * 180 / .pi).rounded() {
+        case 90: 6
+        case 180, -180: 3
+        case -90: 8
+        default: 1
+        }
+    }
+}
+
+/// A recording with its edits applied, ready to play or to export.
+public struct BuiltScene: @unchecked Sendable {
+    public let composition: AVMutableComposition
+    public let videoComposition: AVMutableVideoComposition?
+    public let audioMix: AVMutableAudioMix?
+    public let duration: Double
+    let screenTrack: CMPersistentTrackID?
+    let cameraTrack: CMPersistentTrackID?
+}
+
+public enum SceneBuilder {
+    static let timescale: CMTimeScale = 60_000
+
+    static func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: timescale) }
+
+    /// - Parameter speech: when someone speaks, in recording time, to lower the system sound.
+    public static func build(plan: ScenePlan, media: RecordingMedia, size: CGSize, frameRate: Int, speech: [ClosedRange<Double>] = [],
+                             renderer: SceneRenderer = .shared) throws -> BuiltScene {
+        let project = plan.project, edits = project.edits
+        let pieces = edits.timeline.pieces
+        guard !pieces.isEmpty else { throw RecordError.nothingToExport }
+        let composition = AVMutableComposition()
+
+        func add(_ source: RecordingMedia.Source?, _ type: AVMediaType) throws -> AVMutableCompositionTrack? {
+            guard let source, let track = composition.addMutableTrack(withMediaType: type, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
+            for piece in pieces {
+                let wanted = CMTimeRange(start: time(piece.sourceStart), end: time(piece.sourceEnd))
+                let available = wanted.intersection(source.range)
+                let start = time(piece.outputStart)
+                if available.duration > .zero {
+                    let lead = CMTimeMultiplyByFloat64(available.start - wanted.start, multiplier: 1 / piece.speed)
+                    try track.insertTimeRange(available, of: source.track, at: start + lead)
+                    if piece.speed != 1 {
+                        track.scaleTimeRange(CMTimeRange(start: start + lead, duration: available.duration),
+                                             toDuration: CMTimeMultiplyByFloat64(available.duration, multiplier: 1 / piece.speed))
+                    }
+                }
+            }
+            return track
+        }
+
+        let screen = try add(media.screen, .video)
+        let camera = try add(media.camera, .video)
+        let duration = edits.timeline.outputDuration
+        var parameters: [AVMutableAudioMixInputParameters] = []
+
+        func mix(_ track: AVMutableCompositionTrack?, volume: Double, ducked: [ClosedRange<Double>]) {
+            guard let track else { return }
+            let input = AVMutableAudioMixInputParameters(track: track)
+            input.audioTimePitchAlgorithm = .spectral
+            let curve = GainCurve(volume: volume, duration: duration, fadeIn: edits.audio.fadeIn, fadeOut: edits.audio.fadeOut, ducked: ducked)
+            for ramp in curve.ramps {
+                input.setVolumeRamp(fromStartVolume: Float(ramp.from), toEndVolume: Float(ramp.to),
+                                    timeRange: CMTimeRange(start: time(ramp.start), end: time(ramp.end)))
+            }
+            parameters.append(input)
+        }
+
+        let audio = edits.audio
+        let ducked = audio.ducking && !audio.microphoneMuted && audio.microphoneVolume > 0
+            ? speech.compactMap { range -> ClosedRange<Double>? in
+                let start = edits.timeline.outputTime(source: range.lowerBound), end = edits.timeline.outputTime(source: range.upperBound)
+                return end - start > 0.05 ? start...end : nil
+            } : []
+        if !audio.systemMuted { mix(try add(media.system, .audio), volume: audio.systemVolume, ducked: ducked) }
+        if !audio.microphoneMuted { mix(try add(media.microphone, .audio), volume: audio.microphoneVolume, ducked: []) }
+        if edits.cursor.clickSound, !plan.events.clicks.isEmpty {
+            mix(try addClicks(plan, sound: media.click, to: composition), volume: 0.6, ducked: [])
+        }
+
+        var audioMix: AVMutableAudioMix?
+        if !parameters.isEmpty {
+            audioMix = AVMutableAudioMix()
+            audioMix?.inputParameters = parameters
+        }
+        var built = BuiltScene(composition: composition, videoComposition: nil, audioMix: audioMix, duration: duration,
+                               screenTrack: screen?.trackID, cameraTrack: camera?.trackID)
+        if screen != nil {
+            built = BuiltScene(composition: composition, videoComposition: videoComposition(for: built, plan: plan, size: size, frameRate: frameRate, renderer: renderer),
+                               audioMix: audioMix, duration: duration, screenTrack: screen?.trackID, cameraTrack: camera?.trackID)
+        }
+        return built
+    }
+
+    /// Only the picture changed: the tracks can stay as they are.
+    public static func videoComposition(for scene: BuiltScene, plan: ScenePlan, size: CGSize, frameRate: Int,
+                                        renderer: SceneRenderer = .shared) -> AVMutableVideoComposition {
+        let video = AVMutableVideoComposition()
+        video.customVideoCompositorClass = SceneCompositor.self
+        video.renderSize = size
+        video.frameDuration = CMTime(value: 1, timescale: CMTimeScale(frameRate))
+        video.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
+        video.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
+        video.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
+        let length = CMTimeMaximum(scene.composition.duration, time(scene.duration))
+        video.instructions = [SceneInstruction(duration: length, plan: plan, screenTrack: scene.screenTrack, cameraTrack: scene.cameraTrack, renderer: renderer)]
+        return video
+    }
+
+    private static func addClicks(_ plan: ScenePlan, sound: RecordingMedia.Source?, to composition: AVMutableComposition) throws -> AVMutableCompositionTrack? {
+        guard let sound, let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
+        let timeline = plan.project.edits.timeline
+        let length = sound.range.duration
+        var end = CMTime.zero
+        for click in plan.events.clicks where timeline.isKept(click.t) {
+            let start = time(timeline.outputTime(source: click.t))
+            guard start >= end, (start + length).seconds <= timeline.outputDuration else { continue }
+            try track.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: sound.track, at: start)
+            end = start + length
+        }
+        return end > .zero ? track : nil
+    }
+}
+
+/// Volume over the edited video, as ramps that never overlap.
+public struct GainCurve: Equatable, Sendable {
+    public struct Ramp: Equatable, Sendable { public var start, end, from, to: Double }
+
+    public static let duckedLevel = 0.25
+    static let attack = 0.2, release = 0.45
+
+    public let ramps: [Ramp]
+
+    public init(volume: Double, duration: Double, fadeIn: Double, fadeOut: Double, ducked: [ClosedRange<Double>]) {
+        guard duration > 0 else {
+            ramps = []
+            return
+        }
+        let fadeIn = min(fadeIn, duration / 2), fadeOut = min(fadeOut, duration / 2)
+        func gain(_ t: Double) -> Double {
+            var value = volume
+            if fadeIn > 0 { value *= clamp(t / fadeIn, 0, 1) }
+            if fadeOut > 0 { value *= clamp((duration - t) / fadeOut, 0, 1) }
+            var duck = 1.0
+            for range in ducked {
+                let amount: Double
+                if t < range.lowerBound { amount = 1 - (range.lowerBound - t) / Self.attack }
+                else if t > range.upperBound { amount = 1 - (t - range.upperBound) / Self.release }
+                else { amount = 1 }
+                duck = min(duck, lerp(1, Self.duckedLevel, clamp(amount, 0, 1)))
+            }
+            return value * duck
+        }
+        var points: Set<Double> = [0, duration, fadeIn, duration - fadeOut]
+        for range in ducked {
+            points.formUnion([range.lowerBound - Self.attack, range.lowerBound, range.upperBound, range.upperBound + Self.release])
+        }
+        let sorted = points.filter { $0 >= 0 && $0 <= duration }.sorted()
+        ramps = zip(sorted, sorted.dropFirst()).filter { $1 - $0 > 0.001 }.map { Ramp(start: $0, end: $1, from: gain($0), to: gain($1)) }
+    }
+}

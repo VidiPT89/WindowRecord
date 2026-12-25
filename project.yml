@@ -1,0 +1,119 @@
+name: WindowRecord
+options:
+  bundleIdPrefix: dev.ividi
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Put your Apple team ID here (a free personal team is enough), then run `xcodegen generate`.
+    # With a stable identity macOS remembers the screen recording permission between builds; ad hoc signing forgets it.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    SWIFT_EMIT_LOC_STRINGS: NO
+packages:
+  RecordCore:
+    path: Packages/RecordCore
+targets:
+  WindowRecord:
+    type: application
+    platform: macOS
+    sources:
+      - WindowRecord
+    dependencies:
+      - package: RecordCore
+    info:
+      path: WindowRecord/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: WindowRecord
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, pt-PT]
+        LSApplicationCategoryType: public.app-category.video
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        ITSAppUsesNonExemptEncryption: false
+        NSHumanReadableCopyright: Developed by David Arsénio Martins
+        NSCameraUsageDescription: WindowRecord uses the camera only while you have it turned on, to add you to your recordings.
+        NSMicrophoneUsageDescription: WindowRecord uses the microphone only while you have it turned on, to add your voice to your recordings.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.ividi.WindowRecord.recording
+            UTTypeDescription: WindowRecord Recording
+            UTTypeConformsTo: [com.apple.package, public.composite-content]
+            UTTypeTagSpecification:
+              public.filename-extension: [windowrecord]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: WindowRecord Recording
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSTypeIsPackage: true
+            LSItemContentTypes: [dev.ividi.WindowRecord.recording]
+          - CFBundleTypeName: Video
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.mpeg-4, com.apple.quicktime-movie]
+    entitlements:
+      path: WindowRecord/Resources/WindowRecord.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.device.camera: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+        com.apple.security.assets.movies.read-write: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.WindowRecord
+        PRODUCT_NAME: WindowRecord
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  WindowRecordTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - WindowRecordTests
+    dependencies:
+      - target: WindowRecord
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.WindowRecordTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/WindowRecord.app/Contents/MacOS/WindowRecord"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  WindowRecordUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - WindowRecordUITests
+    dependencies:
+      - target: WindowRecord
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.WindowRecordUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WindowRecord
+schemes:
+  WindowRecord:
+    build:
+      targets:
+        WindowRecord: all
+        WindowRecordTests: [test]
+        WindowRecordUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: WindowRecordTests
+          parallelizable: false
+        - name: WindowRecordUITests
+          parallelizable: false
+    archive:
+      config: Release
