@@ -27,7 +27,8 @@ jobs:
 
       - name: Test the engine
         timeout-minutes: 10
-        run: ./scripts/test.sh
+        # One at a time: drawing with the processor in many tests at once can stall a small machine.
+        run: ./scripts/test.sh --no-parallel
 
       - name: Build the app
         run: |

@@ -53,7 +53,7 @@
 - ✅ Language in Settings: Português (PT-PT) and English, independent of the system language
 - ✅ Dark mode, Light mode and System mode, in Settings
 - ✅ Motion throughout, and a quiet interface while you record
-- ✅ VoiceOver labels, keyboard shortcuts and Reduce Motion support
+- ✅ VoiceOver labels, keyboard shortcuts, and support for Reduce Motion, Increase Contrast and Reduce Transparency
 - ✅ Everything stays on the Mac: no accounts, no ads, no analytics, and the app makes no network connections
 
 ## 🛠️ Tech Stack
