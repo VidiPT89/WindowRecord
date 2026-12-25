@@ -106,6 +106,39 @@ struct AlignerTests {
     }
 }
 
+struct BlockingTests {
+    /// More waiting work than any Mac has cores, and all of it has to be under way at once.
+    @Test func waitingWorkLeavesRoomForTheRest() async throws {
+        let count = ProcessInfo.processInfo.activeProcessorCount * 2
+        let started = DispatchSemaphore(value: 0), leave = DispatchSemaphore(value: 0)
+        try await withThrowingTaskGroup(of: Bool.self) { group in
+            for _ in 0..<count {
+                group.addTask {
+                    try await runBlocking { _ in
+                        started.signal()
+                        return leave.wait(timeout: .now() + 10) == .success
+                    }
+                }
+            }
+            group.addTask {
+                try await runBlocking { _ in
+                    for _ in 0..<count where started.wait(timeout: .now() + 5) != .success { return false }
+                    for _ in 0..<count { leave.signal() }
+                    return true
+                }
+            }
+            for try await isRight in group { #expect(isRight) }
+        }
+    }
+
+    @Test func cancellingReachesTheWork() async {
+        let work = Task { try await runBlocking { isCancelled in while !isCancelled() { usleep(1000) } } }
+        work.cancel()
+        _ = await work.result
+        #expect(work.isCancelled)
+    }
+}
+
 struct TimelineTests {
     @Test func splitsRemovesAndRestores() throws {
         var timeline = Timeline(duration: 10)

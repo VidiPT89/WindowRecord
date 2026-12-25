@@ -113,8 +113,7 @@ final class EditorModel {
 
     private func wave(_ name: String?) async -> Waveform? {
         guard let name else { return nil }
-        let url = package.url.appendingPathComponent(name)
-        return await Task.detached(priority: .utility) { await Waveform.load(url) }.value
+        return await Waveform.load(package.url.appendingPathComponent(name))
     }
 
     private func loadFilmstrip() async {

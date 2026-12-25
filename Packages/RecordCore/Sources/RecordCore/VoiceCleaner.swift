@@ -8,11 +8,10 @@ public enum VoiceCleaner {
 
     /// - Parameter progress: 0...1
     public static func clean(_ source: URL, to destination: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
-        let work = Task.detached(priority: .userInitiated) { try render(source, to: destination, progress: progress) }
-        try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
+        try await runBlocking { try render(source, to: destination, isCancelled: $0, progress: progress) }
     }
 
-    private static func render(_ source: URL, to destination: URL, progress: (Double) -> Void) throws {
+    private static func render(_ source: URL, to destination: URL, isCancelled: () -> Bool, progress: (Double) -> Void) throws {
         let input = try AVAudioFile(forReading: source)
         let rate = input.processingFormat.sampleRate
         let engine = AVAudioEngine(), player = AVAudioPlayerNode()
@@ -44,7 +43,7 @@ public enum VoiceCleaner {
             var late = Int64((isolation.auAudioUnit.latency * rate).rounded())
             var written: Int64 = 0, misses = 0
             while written < input.length {
-                try Task.checkCancellation()
+                if isCancelled() { throw CancellationError() }
                 let status = try engine.renderOffline(block, to: buffer)
                 guard status == .success else {
                     misses += 1

@@ -125,7 +125,13 @@ public struct Waveform: Equatable, Sendable {
 
     public static func load(_ url: URL) async -> Waveform? {
         let asset = AVURLAsset(url: url)
-        guard let track = try? await asset.loadTracks(withMediaType: .audio).first, let reader = try? AVAssetReader(asset: asset) else { return nil }
+        guard let track = try? await asset.loadTracks(withMediaType: .audio).first else { return nil }
+        nonisolated(unsafe) let sound = track
+        return try? await runBlocking { read(sound, of: asset, isCancelled: $0) }
+    }
+
+    private static func read(_ track: AVAssetTrack, of asset: AVAsset, isCancelled: () -> Bool) -> Waveform? {
+        guard let reader = try? AVAssetReader(asset: asset) else { return nil }
         let rate = 8000.0
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
             AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
@@ -137,7 +143,7 @@ public struct Waveform: Equatable, Sendable {
         let slice = Int(rate / Self.rate)
         var peaks: [Float] = []
         while let buffer = output.copyNextSampleBuffer() {
-            guard !Task.isCancelled else { return nil }
+            guard !isCancelled() else { return nil }
             guard let (samples, _, _) = AudioSamples.read(buffer) else { continue }
             // Buffers say when they play, which matters after a gap.
             let first = Int((CMSampleBufferGetPresentationTimeStamp(buffer).seconds * rate).rounded())
