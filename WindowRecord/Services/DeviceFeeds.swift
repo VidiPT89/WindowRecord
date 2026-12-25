@@ -24,8 +24,12 @@ final class DeviceFeed: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
     private var sink: (any CaptureSink)?
     private var becomesScreen = false
     private var lastLevel = 0.0
+    private var currentID: String?
 
     init(_ kind: Kind) { self.kind = kind }
+
+    /// The device in use, even after it is unplugged.
+    var deviceID: String? { lock.withLock { currentID } }
 
     /// How loud the microphone is right now, 0...1.
     var level: Double { lock.withLock { lastLevel } }
@@ -57,6 +61,7 @@ final class DeviceFeed: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
         let media: AVMediaType = kind == .camera ? .video : .audio
         guard let device = deviceID.flatMap(AVCaptureDevice.init(uniqueID:)) ?? AVCaptureDevice.default(for: media),
               let input = try? AVCaptureDeviceInput(device: device) else { return nil }
+        lock.withLock { currentID = device.uniqueID }
         session.beginConfiguration()
         session.inputs.forEach(session.removeInput)
         if session.canAddInput(input) { session.addInput(input) }

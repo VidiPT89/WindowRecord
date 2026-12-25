@@ -346,7 +346,7 @@ private struct PrivacySettings: View {
                 }
             }
             SwiftUI.Section {
-                Text(L("Everything stays on this Mac. No accounts, no ads, no analytics and no network connections."))
+                Text(L("Everything stays on this Mac. No accounts, no ads, no analytics, and the app makes no network connections."))
                 Button(L("Read the privacy policy")) { openURL(Links.privacy) }
             }
             SwiftUI.Section {

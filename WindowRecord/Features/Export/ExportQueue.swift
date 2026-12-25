@@ -52,13 +52,13 @@ final class ExportQueue {
     var pending: Int { jobs.filter { !$0.isOver }.count }
 
     @discardableResult
-    func add(_ project: Project, package: RecordingPackage, settings: ExportSettings, savesCaptions: Bool = false, to url: URL? = nil) throws -> Job {
+    func add(_ project: Project, package: RecordingPackage, settings: ExportSettings, savesCaptions: Bool = false) throws -> Job {
         let folder = AppSettings.shared.exportFolder
-        if url == nil { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let taken = Set(jobs.filter { !$0.isOver }.map(\.url))
         var name = project.name, number = 2
-        var place = url ?? RecordingPackage.freeURL(name: name, extension: settings.format.fileExtension, in: folder)
-        while url == nil, taken.contains(place) {
+        var place = RecordingPackage.freeURL(name: name, extension: settings.format.fileExtension, in: folder)
+        while taken.contains(place) {
             name = "\(project.name) \(number)"
             number += 1
             place = RecordingPackage.freeURL(name: name, extension: settings.format.fileExtension, in: folder)
@@ -74,10 +74,13 @@ final class ExportQueue {
         if job.state == .waiting { job.state = .cancelled }
     }
 
-    func retry(_ job: Job) {
+    /// Under a free name: another export may have taken the first one meanwhile.
+    func retry(_ job: Job, package: RecordingPackage) throws {
+        try add(job.project, package: package, settings: job.settings, savesCaptions: job.savesCaptions)
         remove(job)
-        _ = try? add(job.project, package: job.package, settings: job.settings, savesCaptions: job.savesCaptions, to: job.url)
     }
+
+    func isUsing(_ package: RecordingPackage) -> Bool { jobs.contains { !$0.isOver && $0.package == package } }
 
     /// Only forgets it. The exported file stays.
     func remove(_ job: Job) { jobs.removeAll { $0.id == job.id } }

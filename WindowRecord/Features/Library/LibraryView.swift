@@ -300,7 +300,7 @@ private struct NameSheet: View {
 
     private func save() {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        model.library.rename(item, to: name)
+        model.rename(item, to: name)
         dismiss()
     }
 }

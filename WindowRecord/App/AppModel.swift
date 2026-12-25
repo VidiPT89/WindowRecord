@@ -56,6 +56,8 @@ final class AppModel {
     private(set) var isAside = false
 
     private var hasStarted = false
+    /// Ends the first try after five seconds. Any other recording cancels it.
+    private var trial: Task<Void, Never>?
     private var mainWindow: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(WindowID.main) == true } }
 
     private init() {
@@ -175,10 +177,10 @@ final class AppModel {
     /// Records what is chosen, or asks for what is missing.
     func record() {
         guard !recorder.isActive else { return }
+        trial?.cancel()
         settings.values.finishedGuide = true
         let mode = settings.values.mode
-        let needsScreen = CaptureMode.main.contains(mode)
-        if needsScreen, !isDemo, !Permissions.shared.isGranted(.screen) {
+        if CaptureMode.main.contains(mode), !isDemo, !Permissions.shared.isGranted(.screen) {
             Permissions.shared.refresh()
             guard Permissions.shared.isGranted(.screen) else { return missingScreenPermission() }
         }
@@ -190,9 +192,14 @@ final class AppModel {
             showMainWindow(true)
             return
         }
+        begin(target)
+    }
+
+    private func begin(_ target: CaptureTarget) {
+        let mode = settings.values.mode
         Task {
             if !isDemo {
-                if mode == .camera || (settings.values.camera && needsScreen), await !Permissions.shared.request(.camera) {
+                if mode == .camera || (settings.values.camera && mode != .audio), await !Permissions.shared.request(.camera) {
                     if mode == .camera { return show(L("The camera is not allowed. Turn it on in System Settings.")) }
                     settings.values.camera = false
                 }
@@ -207,10 +214,13 @@ final class AppModel {
     /// Five seconds of the whole screen, for the first try.
     func testRecording() {
         record()
-        Task {
-            for _ in 0..<200 where !recorder.isRecording { try? await Task.sleep(for: .milliseconds(100)) }
-            while recorder.isRecording, recorder.status.elapsed < 5 { try? await Task.sleep(for: .milliseconds(100)) }
-            recorder.finish()
+        trial = Task {
+            do {
+                for _ in 0..<200 where !recorder.isActive { try await Task.sleep(for: .milliseconds(100)) }
+                // Leaves if the countdown is cancelled.
+                while recorder.isActive, !recorder.isRecording || recorder.status.elapsed < 5 { try await Task.sleep(for: .milliseconds(100)) }
+                recorder.finish()
+            } catch {}
         }
     }
 
@@ -232,15 +242,7 @@ final class AppModel {
             guard let area else { return showMainWindow(true) }
             settings.values.lastArea = area
             settings.values.mode = .area
-            if thenRecord, let target { recordArea(target) } else { showMainWindow(true) }
-        }
-    }
-
-    private func recordArea(_ target: CaptureTarget) {
-        Task {
-            if settings.values.camera, await !Permissions.shared.request(.camera) { settings.values.camera = false }
-            if settings.values.microphone, await !Permissions.shared.request(.microphone) { settings.values.microphone = false }
-            recorder.start(target, demo: isDemo)
+            if thenRecord, let target { begin(target) } else { showMainWindow(true) }
         }
     }
 
@@ -261,6 +263,8 @@ final class AppModel {
             break
         case .failed(let message):
             show(message)
+            // What reached the disk may still be put back together.
+            Task { await library.reload(ignoring: recorder.currentPackage) }
         case .saved(let package, let project, let reason):
             library.insert(package)
             landed = project.id
@@ -271,10 +275,10 @@ final class AppModel {
                 section = .library
                 edit(item)
             case .library:
-                editor = nil
+                closeEditor()
                 section = .library
             case .export:
-                editor = nil
+                closeEditor()
                 section = .exports
                 quickExport(item)
             }
@@ -328,7 +332,7 @@ final class AppModel {
     func edit(_ item: LibraryItem, from frame: CGRect? = nil) {
         heroFrame = frame
         editor?.close()
-        let model = EditorModel(package: item.package, project: item.project)
+        let model = EditorModel(package: item.package, project: item.stored)
         model.onSave = { [weak self] in self?.library.insert(item.package) }
         editor = model
         updateSources()
@@ -340,7 +344,26 @@ final class AppModel {
         updateSources()
     }
 
-    func trash(_ items: [LibraryItem]) {
+    /// An export reads the recording until the end, so its folder has to stay where it is.
+    private func isBeingExported(_ item: LibraryItem) -> Bool {
+        guard exports.isUsing(item.package) else { return false }
+        show(L("“%@” is being exported. Wait for it to end, or cancel it.", item.project.name))
+        return true
+    }
+
+    func rename(_ item: LibraryItem, to name: String) {
+        if !isBeingExported(item) { library.rename(item, to: name) }
+    }
+
+    func retry(_ job: ExportQueue.Job) {
+        // It may have another name by now.
+        let package = library.items.first { $0.id == job.project.id }?.package ?? job.package
+        do { try exports.retry(job, package: package) } catch { show(describe(error)) }
+    }
+
+    func trash(_ chosen: [LibraryItem]) {
+        let items = chosen.filter { !isBeingExported($0) }
+        guard !items.isEmpty else { return }
         let undo = library.trash(items)
         let text = items.count == 1 ? L("“%@” is in the Trash", items[0].project.name) : L("%lld recordings are in the Trash", items.count)
         toast = Toast(symbol: "trash.fill", text: text, actionTitle: L("Undo"), action: undo)
@@ -394,7 +417,7 @@ final class AppModel {
         if !item.project.hasPicture { chosen.format = .m4a }
         guard item.project.kind != .image else { return edit(item) }
         do {
-            try exports.add(item.project, package: item.package, settings: chosen)
+            try exports.add(item.stored, package: item.package, settings: chosen)
             section = .exports
         } catch { show(describe(error)) }
     }

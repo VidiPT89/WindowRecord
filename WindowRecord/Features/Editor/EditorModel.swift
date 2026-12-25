@@ -29,11 +29,17 @@ final class EditorModel {
     var silences: [SilenceCut]?
     var voiceWork: VoiceWork?
     @ObservationIgnored var voiceTask: Task<Void, Never>?
+    /// Cancelled, and maybe still stopping. The next one waits for it.
+    @ObservationIgnored var lastVoiceTask: Task<Void, Never>?
+    /// Tells the current work from one that was cancelled and has not stopped yet.
+    @ObservationIgnored var voiceRun: UUID?
     var onSave: () -> Void = {}
 
     @ObservationIgnored let player = AVPlayer()
     @ObservationIgnored private var media: RecordingMedia?
     @ObservationIgnored private var scene: BuiltScene?
+    /// The cuts of what is playing, which are the old ones for a moment after a change.
+    @ObservationIgnored private var playedTimeline: RecordCore.Timeline?
     @ObservationIgnored private var source: CIImage?
     @ObservationIgnored private var observer: Any?
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
@@ -68,8 +74,8 @@ final class EditorModel {
         player.actionAtItemEnd = .pause
         observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
-                guard let self, self.isPlaying else { return }
-                self.playhead = self.timeline.sourceTime(output: time.seconds)
+                guard let self, self.isPlaying, !self.isSeeking else { return }
+                self.playhead = (self.playedTimeline ?? self.timeline).sourceTime(output: time.seconds)
             }
         }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] note in
@@ -270,6 +276,7 @@ final class EditorModel {
         do {
             let scene = try SceneBuilder.build(plan: plan, media: media, size: previewSize, frameRate: 60, speech: microphoneWave?.speech ?? [])
             self.scene = scene
+            playedTimeline = timeline
             let item = AVPlayerItem(asset: scene.composition)
             item.videoComposition = scene.videoComposition
             item.audioMix = scene.audioMix

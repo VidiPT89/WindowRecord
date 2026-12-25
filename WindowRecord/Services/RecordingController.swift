@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import CoreMedia
 import Observation
 import RecordCore
@@ -49,6 +50,8 @@ final class RecordingController {
     private var statusTimer: Timer?
     private var countdownTask: Task<Void, Never>?
     private var silence = 0.0
+    private var hasLostMicrophone = false
+    private var hasLostCamera = false
     private var ticks = 0
     private var observers: [any NSObjectProtocol] = []
 
@@ -72,6 +75,8 @@ final class RecordingController {
         markers = 0
         warning = nil
         silence = 0
+        hasLostMicrophone = false
+        hasLostCamera = false
         status = RecordingStatus()
         isDrawing = false
         showsCamera = true
@@ -274,7 +279,7 @@ final class RecordingController {
         // Rounded so that the interface only redraws when something visible changed.
         new.elapsed = (new.elapsed * 10).rounded(.down) / 10
         new.microphoneLevel = (new.microphoneLevel * 14).rounded() / 14
-        new.systemLevel = 0
+        if hasLostMicrophone { new.microphoneLevel = 0 }
         if new != status { status = new }
         ticks += 1
 
@@ -286,6 +291,9 @@ final class RecordingController {
         if let free, free < 1_000_000_000, !isDemo { return finish(because: .failed("space")) }
         let message: String? = if let free, free < 5_000_000_000, !isDemo {
             L("Little free space: %@", Fmt.bytes(free))
+        } else if hasLostMicrophone || hasLostCamera {
+            // The picture goes on: only the missing device is lost.
+            L("A device was disconnected. The recording goes on.")
         } else if silence > 5, !isDemo {
             L("The microphone is silent")
         } else {
@@ -303,7 +311,10 @@ final class RecordingController {
     static func freeSpace() -> Int64? {
         var folder = AppSettings.shared.recordingsFolder
         while !FileManager.default.fileExists(atPath: folder.path), folder.pathComponents.count > 1 { folder.deleteLastPathComponent() }
-        return try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+        let values = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        // Zero is also the answer for disks that cannot tell, such as some external and network ones.
+        if let space = values?.volumeAvailableCapacityForImportantUsage, space > 0 { return space }
+        return values?.volumeAvailableCapacity.map(Int64.init)
     }
 
     private func observe() {
@@ -311,11 +322,12 @@ final class RecordingController {
             NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.finish(because: .sourceGone) }
             },
-            NotificationCenter.default.addObserver(forName: .AVCaptureDeviceWasDisconnected, object: nil, queue: .main) { [weak self] _ in
+            NotificationCenter.default.addObserver(forName: .AVCaptureDeviceWasDisconnected, object: nil, queue: .main) { [weak self] note in
+                let id = (note.object as? AVCaptureDevice)?.uniqueID
                 MainActor.assumeIsolated {
-                    guard let self, self.hasMicrophone || self.hasCamera else { return }
-                    // The picture goes on: only the missing device is lost.
-                    self.warning = L("A device was disconnected. The recording goes on.")
+                    guard let self, let id else { return }
+                    if self.hasMicrophone, id == self.microphone.deviceID { self.hasLostMicrophone = true }
+                    if self.hasCamera, id == self.camera.deviceID { self.hasLostCamera = true }
                 }
             }
         ]

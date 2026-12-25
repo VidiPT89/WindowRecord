@@ -8,6 +8,8 @@ struct LibraryItem: Identifiable, Equatable {
     var bytes: Int64
     var thumbnail: NSImage?
     var id: UUID { project.id }
+    /// The project as it is on the disk, with everything the editor has saved.
+    var stored: Project { (try? package.load()) ?? project }
 
     static func == (a: LibraryItem, b: LibraryItem) -> Bool {
         a.package == b.package && a.project == b.project && a.bytes == b.bytes && a.thumbnail === b.thumbnail
@@ -56,21 +58,17 @@ final class LibraryStore {
         }
     }
 
-    private static func read(_ package: RecordingPackage) -> LibraryItem? {
-        (try? package.load()).map { LibraryItem(package: package, project: $0, bytes: package.size, thumbnail: NSImage(contentsOf: package.thumbnailURL)) }
-    }
-
     func reload(ignoring current: RecordingPackage?) async {
         let folder = AppSettings.shared.recordingsFolder
         let found = await Task.detached(priority: .userInitiated) { () -> [LibraryItem] in
             let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-            return urls.filter { $0.pathExtension == RecordingPackage.fileExtension }.compactMap { Self.readDetached(RecordingPackage(url: $0)) }
+            return urls.filter { $0.pathExtension == RecordingPackage.fileExtension }.compactMap { Self.read(RecordingPackage(url: $0)) }
         }.value
         items = found.filter(\.project.isFinished)
         interrupted = found.filter { !$0.project.isFinished && $0.package != current }.map(\.package)
     }
 
-    nonisolated private static func readDetached(_ package: RecordingPackage) -> LibraryItem? {
+    nonisolated private static func read(_ package: RecordingPackage) -> LibraryItem? {
         (try? package.load()).map { LibraryItem(package: package, project: $0, bytes: package.size, thumbnail: NSImage(contentsOf: package.thumbnailURL)) }
     }
 
@@ -93,8 +91,12 @@ final class LibraryStore {
     func rename(_ item: LibraryItem, to name: String) {
         let clean = RecordingPackage.cleanName(name)
         guard clean != item.project.name else { return }
-        let url = RecordingPackage.freeURL(name: clean, extension: RecordingPackage.fileExtension, in: item.package.url.deletingLastPathComponent())
-        guard (try? FileManager.default.moveItem(at: item.package.url, to: url)) != nil else { return }
+        let folder = item.package.url.deletingLastPathComponent()
+        // Most disks see "demo" and "Demo" as the same name: the only one in the way is itself.
+        let isSameName = clean.lowercased() == item.package.url.deletingPathExtension().lastPathComponent.lowercased()
+        let url = isSameName ? folder.appendingPathComponent(clean).appendingPathExtension(RecordingPackage.fileExtension)
+            : RecordingPackage.freeURL(name: clean, extension: RecordingPackage.fileExtension, in: folder)
+        guard url.path == item.package.url.path || (try? FileManager.default.moveItem(at: item.package.url, to: url)) != nil else { return }
         let package = RecordingPackage(url: url)
         guard var project = try? package.load() else { return }
         project.name = url.deletingPathExtension().lastPathComponent

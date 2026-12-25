@@ -24,13 +24,14 @@ extension EditorModel {
     func makeCaptions(language: String) {
         guard voiceTask == nil, let name = spokenTrack else { return }
         problem = nil
-        voiceWork = .listening(0)
+        let run = startVoiceWork(.listening(0)), previous = lastVoiceTask
         let url = package.url.appendingPathComponent(name), length = duration, isDemo = project.isDemo
         voiceTask = Task {
-            defer { endVoiceWork() }
+            defer { endVoiceWork(run) }
+            await previous?.value
             do {
                 let made = isDemo ? Self.demoCaptions(duration: length) : try await Transcriber.captions(from: url, language: language, duration: length) { step in
-                    Task { @MainActor in self.show(step) }
+                    Task { @MainActor in self.show(step, of: run) }
                 }
                 guard !Task.isCancelled else { return }
                 if made.isEmpty { problem = L("No speech was found in this recording.") } else { change { $0.captions = made } }
@@ -40,8 +41,8 @@ extension EditorModel {
         }
     }
 
-    private func show(_ step: Transcriber.Step) {
-        guard voiceTask != nil else { return }
+    private func show(_ step: Transcriber.Step, of run: UUID) {
+        guard voiceRun == run else { return }
         switch step {
         case .language(let value): voiceWork = .language(value)
         case .listening(let value): voiceWork = .listening(value)
@@ -49,11 +50,22 @@ extension EditorModel {
     }
 
     func cancelVoiceWork() {
-        voiceTask?.cancel()
-        endVoiceWork()
+        guard let voiceTask else { return }
+        voiceTask.cancel()
+        lastVoiceTask = voiceTask
+        if let voiceRun { endVoiceWork(voiceRun) }
     }
 
-    private func endVoiceWork() {
+    private func startVoiceWork(_ work: VoiceWork) -> UUID {
+        let run = UUID()
+        voiceRun = run
+        voiceWork = work
+        return run
+    }
+
+    private func endVoiceWork(_ run: UUID) {
+        guard voiceRun == run else { return }
+        voiceRun = nil
         voiceTask = nil
         voiceWork = nil
     }
@@ -116,13 +128,14 @@ extension EditorModel {
         if FileManager.default.fileExists(atPath: clean.path) { return change { $0.audio.cleanVoice = true } }
         guard voiceTask == nil else { return }
         problem = nil
-        voiceWork = .cleaning(0)
+        let run = startVoiceWork(.cleaning(0)), previous = lastVoiceTask
         let source = package.url.appendingPathComponent(name)
         voiceTask = Task {
-            defer { endVoiceWork() }
+            defer { endVoiceWork(run) }
+            await previous?.value
             do {
                 try await VoiceCleaner.clean(source, to: clean) { value in
-                    Task { @MainActor in if self.voiceTask != nil { self.voiceWork = .cleaning(value) } }
+                    Task { @MainActor in if self.voiceRun == run { self.voiceWork = .cleaning(value) } }
                 }
                 await reopenMedia()
                 guard !Task.isCancelled else { return }

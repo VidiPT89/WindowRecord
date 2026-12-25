@@ -2738,19 +2738,19 @@
         }
       }
     },
-    "Everything stays on this Mac. No accounts, no ads, no analytics and no network connections.": {
+    "Everything stays on this Mac. No accounts, no ads, no analytics, and the app makes no network connections.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything stays on this Mac. No accounts, no ads, no analytics and no network connections."
+            "value": "Everything stays on this Mac. No accounts, no ads, no analytics, and the app makes no network connections."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tudo fica neste Mac. Sem contas, sem publicidade, sem estatísticas e sem ligações à internet."
+            "value": "Tudo fica neste Mac. Sem contas, sem anúncios, sem estatísticas, e a app não faz ligações à rede."
           }
         }
       }
@@ -8616,6 +8616,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "tutorial"
+          }
+        }
+      }
+    },
+    "“%@” is being exported. Wait for it to end, or cancel it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is being exported. Wait for it to end, or cancel it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está a ser exportado. Espere que acabe ou cancele a exportação."
           }
         }
       }

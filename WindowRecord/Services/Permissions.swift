@@ -90,7 +90,8 @@ final class Permissions {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
-            Task { @MainActor in NSApp.terminate(nil) }
+            // From the run loop and not from a task, which would hold back the work that has to end first.
+            Task { @MainActor in NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0) }
         }
     }
 }

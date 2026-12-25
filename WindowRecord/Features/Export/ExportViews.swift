@@ -264,7 +264,7 @@ private struct ExportRow: View {
             ShareLink(item: job.url) { Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .semibold)).frame(width: 30, height: 28).contentShape(Rectangle()) }
                 .buttonStyle(.plain).help(L("Share")).accessibilityLabel(L("Share"))
         case .failed, .cancelled:
-            Button(L("Try again")) { model.exports.retry(job) }.buttonStyle(SoftButtonStyle())
+            Button(L("Try again")) { model.retry(job) }.buttonStyle(SoftButtonStyle())
             IconButton(symbol: "xmark", title: L("Remove from the list")) { model.exports.remove(job) }
         }
     }

@@ -80,17 +80,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let model = AppModel.shared
         model.editor?.saveNow()
+        if case .countdown = model.recorder.phase { model.recorder.cancelCountdown() }
         if model.recorder.isRecording {
             guard Self.confirm(L("A recording is in progress"), L("WindowRecord will finish and save it before closing."), L("Finish and quit")) else { return .terminateCancel }
-            model.recorder.onFinish = { _ in NSApp.reply(toApplicationShouldTerminate: true) }
-            model.recorder.finish()
-            return .terminateLater
         }
         if model.exports.pending > 0 {
             guard Self.confirm(L("An export is in progress"), L("Closing now cancels it. The recording is not affected."), L("Cancel it and quit")) else { return .terminateCancel }
-            model.exports.cancelAll()
         }
-        return .terminateNow
+        guard model.recorder.isActive || model.exports.pending > 0 else { return .terminateNow }
+        // Looked at again and again, because either can end by itself while the question is on screen.
+        model.recorder.onFinish = { _ in }
+        model.exports.cancelAll()
+        Task {
+            while model.recorder.isActive || model.exports.pending > 0 {
+                model.recorder.finish()
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) { AppEnvironment.removeScratchFolder() }

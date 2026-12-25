@@ -119,6 +119,8 @@ struct AppFlowTests {
         model.library.tag = "demo"
         #expect(model.library.visible.map(\.id) == [copy.id])
         model.library.tag = nil
+        model.rename(renamed, to: renamed.project.name.uppercased())
+        #expect(model.library.items.first { $0.id == copy.id }?.project.name == renamed.project.name.uppercased())
         await model.library.reload(ignoring: nil)
         #expect(model.library.items.first { $0.id == copy.id }?.project.isFavourite == true)
     }
@@ -178,6 +180,85 @@ struct AppFlowTests {
         model.closeEditor()
     }
 
+    /// The library keeps its own copy of every project, which can be older than what the editor saved.
+    @Test func openingAgainNeverBringsOldEditsBack() async throws {
+        try await ready()
+        let item = try #require(model.library.items.first { $0.project.hasPicture })
+        model.library.duplicate(item)
+        let copy = try #require(model.library.items.first { $0.id != item.id && $0.project.name.hasPrefix(item.project.name) && $0.project.hasPicture })
+        model.edit(copy)
+        let first = try #require(model.editor)
+        first.change { $0.look = LookPreset.meadow.look }
+        let edits = first.edits
+        first.saveNow()
+        // The same old item, before the library knows about the change.
+        model.edit(copy)
+        #expect(model.editor?.edits == edits)
+        model.closeEditor()
+        #expect(try copy.package.load().edits == edits)
+    }
+
+    @Test func tryingAgainKeepsAnotherExport() async throws {
+        try await ready()
+        let item = try #require(model.library.items.first { $0.project.hasPicture })
+        let settings = ExportSettings(format: .mp4, resolution: .p720, frameRate: 24, quality: 0.2)
+        let first = try model.exports.add(item.project, package: item.package, settings: settings)
+        let count = model.library.items.count
+        model.trash([item])
+        model.rename(item, to: "Moved")
+        #expect(model.library.items.count == count && FileManager.default.fileExists(atPath: item.package.url.path))
+        model.exports.cancel(first)
+        await wait { first.isOver }
+        #expect(first.state == .cancelled)
+        let second = try model.exports.add(item.project, package: item.package, settings: settings)
+        await wait(60) { second.isOver }
+        #expect(second.state == .done && second.url == first.url)
+        model.retry(first)
+        let third = try #require(model.exports.jobs.first)
+        #expect(third.url != second.url)
+        model.exports.cancel(third)
+        await wait { third.isOver }
+        #expect(FileManager.default.fileExists(atPath: second.url.path))
+    }
+
+    @Test func theFirstTryDoesNotEndAnotherRecording() async throws {
+        try await ready()
+        let countdown = model.settings.values.countdown
+        model.settings.values.mode = .display
+        model.settings.values.countdown = 3
+        model.testRecording()
+        await wait { if case .countdown = model.recorder.phase { true } else { false } }
+        model.recorder.cancelCountdown()
+        #expect(model.recorder.phase == .idle)
+        model.settings.values.countdown = 0
+        model.record()
+        await wait { model.recorder.status.elapsed > 6 || (model.recorder.phase == .idle && model.editor != nil) }
+        #expect(model.recorder.phase == .recording)
+        model.recorder.discard()
+        await wait { model.recorder.phase == .idle }
+        model.settings.values.countdown = countdown
+    }
+
+    /// The position must not jump while the old cuts are still playing.
+    @Test func trimmingWhilePlayingKeepsThePlace() async throws {
+        try await ready()
+        let item = try #require(model.library.items.filter { $0.project.hasPicture && $0.project.kind != .image }.max { $0.project.duration < $1.project.duration })
+        model.library.duplicate(item)
+        let copy = try #require(model.library.items.first { $0.id != item.id && $0.project.duration == item.project.duration && $0.project.name.hasPrefix(item.project.name) })
+        model.edit(copy)
+        let editor = try #require(model.editor)
+        await wait { editor.isReady }
+        editor.seek(to: 3)
+        try await Task.sleep(for: .milliseconds(400))
+        editor.play()
+        try await Task.sleep(for: .milliseconds(500))
+        let before = editor.playhead
+        editor.trimStart()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(editor.playhead >= before - 0.1 && editor.playhead < before + 1.5)
+        model.closeEditor()
+    }
+
     @Test func interruptedRecordingIsOffered() async throws {
         try await ready()
         let item = try #require(model.library.items.first)
@@ -234,6 +315,11 @@ struct SettingsTests {
         let report = Diagnostics.report()
         #expect(!report.contains(NSUserName()) && !report.contains(NSFullUserName()))
         for item in AppModel.shared.library.items { #expect(!report.contains(item.project.name)) }
+    }
+
+    @Test func blocksAtTheSameTimeGetTheirOwnRow() {
+        #expect(Rows([(0, 3), (1, 4), (3, 5), (3.5, 6)]).places == [0, 1, 0, 2])
+        #expect(Rows([]).count == 0)
     }
 
     @Test func areaStaysInside() {
