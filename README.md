@@ -20,7 +20,9 @@
 - ✅ System audio and microphone on separate tracks, with a live level meter
 - ✅ Camera bubble recorded on its own, so its place, shape and size can change later
 - ✅ Area selector with a magnifier, exact size in pixels, fixed ratios and snapping to windows
-- ✅ Floating bar with pause, restart, markers and drawing, which never shows up in the video
+- ✅ Floating bar with pause, mute, restart, markers and drawing, which never shows up in the video
+- ✅ Mute the microphone halfway through: silence is written and everything stays in sync
+- ✅ Setups: keep the source, the sound, the quality and the countdown under a name, and go back to them in one click
 - ✅ Draw on the screen while recording: pen, arrow, rectangle and spotlight, all removable afterwards
 - ✅ Automatic zoom where you click, plus manual zooms you aim on the picture
 - ✅ Smooth cursor with adjustable size and click effects
@@ -33,6 +35,7 @@
 - ✅ Cover sensitive details with a solid colour or a blur
 - ✅ Optional on-screen shortcuts: only key combinations and special keys, never typed text
 - ✅ Original, 16:9, 9:16, 1:1 and 4:3 formats
+- ✅ Crop the picture after recording, and save any moment as an image
 - ✅ Export to MP4, MOV, GIF and M4A, up to 4K at 60 fps, in a background queue
 - ✅ The original recording is never changed
 - ✅ Recovery of a recording that was interrupted
@@ -93,6 +96,9 @@ In the **Editor**, trim the timeline, move or add zooms, and change the backgrou
 | `⌥⌘P`    | Pause or resume   |
 | `⌥⌘M`    | Add a marker      |
 | `⌥⌘D`    | Draw on screen    |
+| `⌥⌘U`    | Mute the microphone |
+
+All but the first work only while recording, so other apps keep them the rest of the time.
 
 **Settings** is where you choose Português (PT-PT) or English, Dark, Light or System appearance, the recording quality, the shortcuts and the export defaults, and open the [privacy policy](PRIVACY.md): the app collects no data.
 
