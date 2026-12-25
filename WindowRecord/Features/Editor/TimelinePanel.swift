@@ -15,9 +15,11 @@ struct TimelinePanel: View {
     private var hasDrawings: Bool { !editor.events.drawings.isEmpty }
     private var tracksHeight: CGFloat {
         let edits = editor.edits
-        let extra = [editor.hasPicture, hasCamera, hasDrawings, !edits.captions.isEmpty, !edits.annotations.isEmpty, !edits.redactions.isEmpty].filter { $0 }.count
+        let extra = [editor.hasPicture, hasCamera, hasDrawings, !edits.captions.isEmpty].filter { $0 }.count + textRows.count + coverRows.count
         return Self.ruler + Tokens.Space.xs + Tokens.Size.clipTrack + CGFloat(extra) * (Tokens.Size.track + Tokens.Space.xs)
     }
+    private var textRows: Rows { Rows(editor.edits.annotations.map { ($0.start, $0.end) }) }
+    private var coverRows: Rows { Rows(editor.edits.redactions.map { ($0.start, $0.end) }) }
     private var hasCamera: Bool { editor.project.media.camera != nil }
 
     var body: some View {
@@ -30,8 +32,8 @@ struct TimelinePanel: View {
                     if hasCamera { label("video", L("Camera")).frame(height: Tokens.Size.track) }
                     if hasDrawings { label("scribble", L("Drawings")).frame(height: Tokens.Size.track) }
                     if !editor.edits.captions.isEmpty { label("captions.bubble", L("Captions")).frame(height: Tokens.Size.track) }
-                    if !editor.edits.annotations.isEmpty { label("textformat", L("Text and arrows")).frame(height: Tokens.Size.track) }
-                    if !editor.edits.redactions.isEmpty { label("eye.slash", L("Hidden parts")).frame(height: Tokens.Size.track) }
+                    if !editor.edits.annotations.isEmpty { label("textformat", L("Text and arrows")).frame(height: textRows.height) }
+                    if !editor.edits.redactions.isEmpty { label("eye.slash", L("Hidden parts")).frame(height: coverRows.height) }
                 }
                 .frame(width: Tokens.Size.trackLabel)
                 ScrollView(.horizontal) {
@@ -41,7 +43,7 @@ struct TimelinePanel: View {
                             ClipTrack(editor: editor, perSecond: perSecond).frame(height: Tokens.Size.clipTrack)
                             if editor.hasPicture {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.zooms.map { .init(id: $0.id, start: $0.start, end: $0.end, title: "\(Fmt.number($0.scale))×", selection: .zoom($0.id)) },
-                                           tint: Tokens.Palette.lens, name: L("Zoom"), allowsOverlap: false) { id, start, end, edits in
+                                           tint: Tokens.Palette.lens, name: L("Zoom")) { id, start, end, edits in
                                     guard let index = edits.zooms.firstIndex(where: { $0.id == id }) else { return }
                                     edits.zooms[index].start = start
                                     edits.zooms[index].end = end
@@ -51,7 +53,7 @@ struct TimelinePanel: View {
                             }
                             if hasCamera {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.cameraBlocks.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.mode == .featured ? L("Featured") : L("Hidden"), selection: .camera($0.id)) },
-                                           tint: Tokens.Palette.success, name: L("Camera"), allowsOverlap: false) { id, start, end, edits in
+                                           tint: Tokens.Palette.success, name: L("Camera")) { id, start, end, edits in
                                     guard let index = edits.cameraBlocks.firstIndex(where: { $0.id == id }) else { return }
                                     edits.cameraBlocks[index].start = start
                                     edits.cameraBlocks[index].end = end
@@ -61,7 +63,7 @@ struct TimelinePanel: View {
                             if hasDrawings { DrawingTrack(editor: editor, perSecond: perSecond).frame(height: Tokens.Size.track) }
                             if !editor.edits.captions.isEmpty {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.captions.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.text, selection: .caption($0.id)) },
-                                           tint: Tokens.Palette.lens, name: L("Caption"), allowsOverlap: false) { id, start, end, edits in
+                                           tint: Tokens.Palette.lens, name: L("Caption")) { id, start, end, edits in
                                     guard let index = edits.captions.firstIndex(where: { $0.id == id }) else { return }
                                     edits.captions[index].start = start
                                     edits.captions[index].end = end
@@ -70,21 +72,21 @@ struct TimelinePanel: View {
                             }
                             if !editor.edits.annotations.isEmpty {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.annotations.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.kind == .text ? $0.text : $0.kind.title, selection: .annotation($0.id)) },
-                                           tint: Tokens.Palette.record, name: L("Text and arrows"), allowsOverlap: true) { id, start, end, edits in
+                                           tint: Tokens.Palette.record, name: L("Text and arrows"), rows: textRows) { id, start, end, edits in
                                     guard let index = edits.annotations.firstIndex(where: { $0.id == id }) else { return }
                                     edits.annotations[index].start = start
                                     edits.annotations[index].end = end
                                 } create: { editor.addAnnotation(.text, at: $0) }
-                                .frame(height: Tokens.Size.track)
+                                .frame(height: textRows.height)
                             }
                             if !editor.edits.redactions.isEmpty {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.redactions.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.style == .solid ? L("Solid") : L("Blur"), selection: .redaction($0.id)) },
-                                           tint: Tokens.Palette.amber, name: L("Hidden part"), allowsOverlap: true) { id, start, end, edits in
+                                           tint: Tokens.Palette.amber, name: L("Hidden part"), rows: coverRows) { id, start, end, edits in
                                     guard let index = edits.redactions.firstIndex(where: { $0.id == id }) else { return }
                                     edits.redactions[index].start = start
                                     edits.redactions[index].end = end
                                 }
-                                .frame(height: Tokens.Size.track)
+                                .frame(height: coverRows.height)
                             }
                         }
                         Playhead(editor: editor, perSecond: perSecond)
@@ -341,6 +343,25 @@ private struct BlockItem: Identifiable, Equatable {
     var selection: EditorModel.Selection
 }
 
+/// Blocks that share the same moment go one under the other, in as few rows as possible.
+struct Rows {
+    /// The row of each block, in the order they were given.
+    let places: [Int]
+    var count: Int { (places.max() ?? -1) + 1 }
+    @MainActor var height: CGFloat { CGFloat(count) * Tokens.Size.track + CGFloat(max(0, count - 1)) * Tokens.Space.xs }
+
+    init(_ blocks: [(start: Double, end: Double)]) {
+        var ends: [Double] = [], places = Array(repeating: 0, count: blocks.count)
+        for index in blocks.indices.sorted(by: { blocks[$0].start < blocks[$1].start }) {
+            let row = ends.firstIndex { $0 <= blocks[index].start } ?? ends.count
+            if row == ends.count { ends.append(0) }
+            ends[row] = blocks[index].end
+            places[index] = row
+        }
+        self.places = places
+    }
+}
+
 /// Blocks that move, stretch and hold on to nearby edges.
 private struct BlockTrack: View {
     let editor: EditorModel
@@ -348,20 +369,21 @@ private struct BlockTrack: View {
     let items: [BlockItem]
     let tint: Color
     let name: String
-    let allowsOverlap: Bool
+    /// Only for blocks that can share the same moment.
+    let rows: Rows?
     let update: (UUID, Double, Double, inout Edits) -> Void
     var create: ((Double) -> Void)?
     @State private var origin: BlockItem?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(editor: EditorModel, perSecond: CGFloat, items: [BlockItem], tint: Color, name: String, allowsOverlap: Bool,
+    init(editor: EditorModel, perSecond: CGFloat, items: [BlockItem], tint: Color, name: String, rows: Rows? = nil,
          update: @escaping (UUID, Double, Double, inout Edits) -> Void, create: ((Double) -> Void)? = nil) {
         self.editor = editor
         self.perSecond = perSecond
         self.items = items
         self.tint = tint
         self.name = name
-        self.allowsOverlap = allowsOverlap
+        self.rows = rows
         self.update = update
         self.create = create
     }
@@ -373,11 +395,11 @@ private struct BlockTrack: View {
                 .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("lane")).onEnded { value in
                     withAnimation(Tokens.Motion.adaptive(Tokens.Motion.elastic, reduceMotion)) { create?(Double(value.location.x / perSecond)) }
                 })
-            ForEach(items) { item in block(item).transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in block(item, row: rows?.places[index] ?? 0).transition(.scale(scale: 0.6).combined(with: .opacity)) }
         }
     }
 
-    private func block(_ item: BlockItem) -> some View {
+    private func block(_ item: BlockItem, row: Int) -> some View {
         let isSelected = editor.selection == item.selection
         let width = max(10, CGFloat(item.end - item.start) * perSecond)
         return ZStack {
@@ -390,7 +412,7 @@ private struct BlockTrack: View {
         .gesture(drag(item, start: true, end: true))
         .overlay(alignment: .leading) { edge(item, isStart: true) }
         .overlay(alignment: .trailing) { edge(item, isStart: false) }
-        .offset(x: CGFloat(item.start) * perSecond)
+        .offset(x: CGFloat(item.start) * perSecond, y: CGFloat(row) * (Tokens.Size.track + Tokens.Space.xs))
         .onTapGesture { select(item) }
         .accessibilityElement()
         .accessibilityLabel(name)
@@ -435,9 +457,9 @@ private struct BlockTrack: View {
 
     /// Keeps the block inside the recording and away from its neighbours.
     private func place(_ item: BlockItem, _ start: Double, _ end: Double, moves: Bool) {
-        let minimum = allowsOverlap ? 0.2 : ZoomDefaults.minimumLength
+        let minimum = rows != nil ? 0.2 : ZoomDefaults.minimumLength
         var low = 0.0, high = editor.duration
-        if !allowsOverlap {
+        if rows == nil {
             low = items.filter { $0.id != item.id && $0.start < item.start }.map(\.end).max() ?? 0
             high = items.filter { $0.id != item.id && $0.start > item.start }.map(\.start).min() ?? editor.duration
         }

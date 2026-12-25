@@ -168,9 +168,9 @@ struct AnnotationPanel: View {
 
     var body: some View {
         Heading(L("Text and arrows"))
-        HStack {
+        HStack(spacing: Tokens.Space.xs) {
             ForEach(Annotation.Kind.allCases, id: \.self) { kind in
-                Button { withAnimation(Tokens.Motion.elastic) { editor.addAnnotation(kind) } } label: { Label(kind.title, systemImage: kind.symbol) }
+                Button { withAnimation(Tokens.Motion.elastic) { editor.addAnnotation(kind) } } label: { Label(kind.title, systemImage: kind.symbol).lineLimit(1).minimumScaleFactor(0.8) }
                     .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("add.\(kind.rawValue)")
             }
         }
