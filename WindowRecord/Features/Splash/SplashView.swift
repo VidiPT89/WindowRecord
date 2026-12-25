@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The short opening. Corners frame the centre, close into a window, and the recording point comes on.
+/// The short opening. Corners frame the centre, the logo comes into focus between them, and its recording point comes on.
 /// It leaves by itself; a click outside the links or any key skips it.
 struct SplashView: View {
     let onFinish: () -> Void
@@ -17,11 +17,13 @@ struct SplashView: View {
     @State private var finished = false
     @FocusState private var hasFocus: Bool
     private static let name = Array("WindowRecord")
+    /// The violet in the middle of the logo.
+    private static let glow = Color(hex: 0x7A52DC)
 
     var body: some View {
         ZStack {
             Tokens.Palette.night
-            RadialGradient(colors: [Tokens.Palette.nightRecord.opacity(lit ? 0.2 : 0), .clear], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 440)
+            RadialGradient(colors: [Self.glow.opacity(lit ? 0.26 : 0), .clear], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 440)
             VStack(spacing: Tokens.Space.xl) {
                 Spacer()
                 lens
@@ -45,27 +47,26 @@ struct SplashView: View {
 
     private var lens: some View {
         ZStack {
-            FrameCorners(arm: 0.2, radius: 22, spread: framed ? 0 : 150)
+            FrameCorners(arm: 0.2, radius: 34, spread: framed ? 0 : 150)
                 .stroke(Tokens.Palette.paper, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .frame(width: 150, height: 130)
+                .frame(width: 176, height: 176)
                 .opacity(framed ? (closed ? 0 : 1) : 0)
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(LinearGradient(colors: [.white, Color(hex: 0xEADFD2)], startPoint: .top, endPoint: .bottom))
-                .frame(width: 132, height: 114)
+            Image("Logo").resizable().interpolation(.high)
+                .frame(width: 200, height: 200)
                 .blur(radius: focused ? 0 : 18)
                 .scaleEffect(closed ? 1 : 1.16)
                 .opacity(closed ? 1 : 0)
-                .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
-            Circle().stroke(Tokens.Palette.nightRecord, lineWidth: 2)
-                .frame(width: 54, height: 54)
-                .scaleEffect(wave ? 6 : 1)
-                .opacity(lit && !wave ? 0.9 : 0)
-            Circle().fill(RadialGradient(colors: [Color(hex: 0xFF7A5E), Tokens.Palette.recordDeep], center: UnitPoint(x: 0.36, y: 0.3), startRadius: 0, endRadius: 46))
-                .frame(width: 54, height: 54)
-                .scaleEffect(lit ? 1 : 0.2)
-                .opacity(lit ? 1 : 0)
+                .shadow(color: Self.glow.opacity(lit ? 0.55 : 0), radius: 34, y: 10)
+            // The recording point of the logo comes on.
+            ZStack {
+                Circle().fill(Tokens.Palette.nightRecord).blur(radius: 5).frame(width: 20, height: 20).opacity(lit && !wave ? 0.9 : 0)
+                Circle().stroke(Tokens.Palette.nightRecord, lineWidth: 2).frame(width: 14, height: 14)
+                    .scaleEffect(wave ? 9 : 1)
+                    .opacity(lit && !wave ? 0.9 : 0)
+            }
+            .offset(x: -30.5, y: -22)
         }
-        .frame(height: 170)
+        .frame(height: 200)
         // The lens opens until it is the whole window.
         .scaleEffect(opened && !reduceMotion ? 9 : 1)
         .accessibilityHidden(true)

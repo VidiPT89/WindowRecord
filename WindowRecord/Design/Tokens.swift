@@ -31,7 +31,6 @@ enum Tokens {
         static let stroke = Color(light: 0x17151C, dark: 0xFFFFFF, lightAlpha: 0.1, darkAlpha: 0.1)
         /// Only for recording and for the brand.
         static let record = Color(light: 0xD93A2B, dark: 0xFF5A47)
-        static let recordDeep = Color(hex: 0xBE2A1E)
         static let amber = Color(light: 0xA86200, dark: 0xFFB04A)
         static let lens = Color(light: 0x2F62D9, dark: 0x7FA2FF)
         static let success = Color(light: 0x0E8060, dark: 0x45D6A5)
