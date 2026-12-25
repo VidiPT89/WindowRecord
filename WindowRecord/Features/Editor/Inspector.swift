@@ -3,9 +3,9 @@ import SwiftUI
 
 struct Inspector: View {
     let editor: EditorModel
-    @State private var tab = AppEnvironment.initialInspectorTab.flatMap(Tab.init(rawValue:)) ?? .style
+    @State var tab = AppEnvironment.initialInspectorTab.flatMap(Tab.init(rawValue:)) ?? .style
 
-    private enum Tab: String, CaseIterable {
+    enum Tab: String, CaseIterable {
         case style, zoom, cursor, camera, captions, sound, notes, cover, brand, chapters
         @MainActor var title: String {
             switch self {

@@ -75,7 +75,7 @@
 
 ### Prerequisites
 
-- macOS 14+ with Xcode 16+
+- Xcode 26+ (the app itself runs on macOS 14+)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) only if you change `project.yml` (`brew install xcodegen`)
 
 ### Installation
@@ -117,6 +117,8 @@ Run the engine checks:
 ```
 
 They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, titles and chapters, captions, pauses, rendering, every export format, recovery, and that every user-facing string exists in both languages.
+
+The app tests also check that every control on every screen has a name for VoiceOver. Every push runs both on the newest macOS, on macOS 15 and on an Intel Mac.
 
 Run the Xcode unit and UI tests:
 

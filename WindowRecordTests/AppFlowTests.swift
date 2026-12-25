@@ -10,12 +10,12 @@ import Testing
 struct AppFlowTests {
     let model = AppModel.shared
 
-    private func wait(_ seconds: Double = 20, until condition: () -> Bool) async {
+    func wait(_ seconds: Double = 20, until condition: () -> Bool) async {
         let end = Date().addingTimeInterval(seconds)
         while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
-    private func ready() async throws {
+    func ready() async throws {
         await model.start()
         await wait { !model.library.items.isEmpty && !model.catalog.displays.isEmpty }
         try #require(!model.library.items.isEmpty)
