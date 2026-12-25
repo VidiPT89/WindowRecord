@@ -56,6 +56,8 @@ public struct ExportSettings: Codable, Hashable, Sendable {
         if format == .gif { scale = min(scale, Self.gifSide / max(full.width, full.height)) }
         // The H.264 encoder does not go past 4096 pixels.
         if format == .mp4 { scale = min(scale, 4096 / max(full.width, full.height)) }
+        // And a narrow strip would grow past what the others can do.
+        if format != .mp4, format != .gif { scale = min(scale, max(1, 8192 / max(full.width, full.height))) }
         return CGSize(width: ScreenCoordinates.even(full.width * scale), height: ScreenCoordinates.even(full.height * scale))
     }
 
@@ -83,7 +85,16 @@ public struct ExportSettings: Codable, Hashable, Sendable {
     /// In bytes. Only an estimate: a still screen takes much less.
     public func estimatedSize(for project: Project) -> Int64 {
         let video = format.hasPicture ? videoBitRate(size(for: project)) : 0
-        return Int64((video + (format == .gif ? 0 : 192_000)) * project.edits.timeline.outputDuration / 8)
+        return Int64((video + (format == .gif ? 0 : 192_000)) * prepared(project).outputDuration / 8)
+    }
+
+    /// Without a picture there is nowhere to write a title.
+    public func prepared(_ project: Project) -> Project {
+        guard !format.hasPicture else { return project }
+        var copy = project
+        copy.edits.opening.visible = false
+        copy.edits.closing.visible = false
+        return copy
     }
 }
 
@@ -115,7 +126,7 @@ public enum Exporter {
     public static func export(_ project: Project, package: RecordingPackage, settings: ExportSettings, to url: URL,
                               renderer: SceneRenderer = .shared, progress: @escaping @Sendable (Double) -> Void) async throws {
         do {
-            try await run(project, package: package, settings: settings, to: url, renderer: renderer, progress: progress)
+            try await run(settings.prepared(project), package: package, settings: settings, to: url, renderer: renderer, progress: progress)
             try Task.checkCancellation()
         } catch {
             try? FileManager.default.removeItem(at: url)
@@ -126,7 +137,7 @@ public enum Exporter {
     private static func run(_ project: Project, package: RecordingPackage, settings: ExportSettings, to url: URL,
                             renderer: SceneRenderer, progress: @escaping @Sendable (Double) -> Void) async throws {
         guard !settings.format.hasPicture || (project.hasPicture && project.kind != .image) else { throw RecordError.nothingToExport }
-        if settings.format == .gif, project.edits.timeline.outputDuration > ExportSettings.gifLimit { throw RecordError.gifTooLong }
+        if settings.format == .gif, project.outputDuration > ExportSettings.gifLimit { throw RecordError.gifTooLong }
         try? FileManager.default.removeItem(at: url)
 
         let media = await RecordingMedia.open(project, in: package.url)

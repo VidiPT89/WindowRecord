@@ -10,7 +10,7 @@ WindowRecord does not collect any data.
 
 ## Deleting your recordings
 
-Each recording is one `.windowrecord` package that holds the picture, the sound, the camera and your edits. Deleting it in the Library moves it to the Trash. You can also delete the packages in the Finder. Settings › Privacy erases the app's preferences.
+Each recording is one `.windowrecord` package that holds the picture, the sound, the camera and your edits. Deleting it in the Library moves it to the Trash. You can also delete the packages in the Finder. Settings › Privacy erases the app's preferences, along with the copy of your logo that is kept when you ask for it in new recordings.
 
 ## Permissions
 

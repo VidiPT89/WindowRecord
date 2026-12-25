@@ -131,12 +131,12 @@ private struct Transport: View {
 
     private var clock: some View {
         HStack(spacing: Tokens.Space.xs) {
-            Text(Fmt.clock(editor.timeline.outputTime(source: editor.playhead), tenths: true)).font(Tokens.Typography.clock)
-            Text("/ \(Fmt.clock(editor.timeline.outputDuration, tenths: true))").font(Tokens.Typography.body).monospacedDigit().foregroundStyle(Tokens.Palette.secondary)
+            Text(Fmt.clock(editor.position, tenths: true)).font(Tokens.Typography.clock)
+            Text("/ \(Fmt.clock(editor.project.outputDuration, tenths: true))").font(Tokens.Typography.body).monospacedDigit().foregroundStyle(Tokens.Palette.secondary)
         }
         .frame(width: 150, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("Position"))
-        .accessibilityValue(Fmt.spoken(editor.timeline.outputTime(source: editor.playhead)))
+        .accessibilityValue(Fmt.spoken(editor.position))
     }
 }

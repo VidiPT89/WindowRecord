@@ -53,6 +53,7 @@ final class ExportQueue {
 
     @discardableResult
     func add(_ project: Project, package: RecordingPackage, settings: ExportSettings, savesCaptions: Bool = false) throws -> Job {
+        let project = settings.prepared(project)
         let folder = AppSettings.shared.exportFolder
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let taken = Set(jobs.filter { !$0.isOver }.map(\.url))
@@ -100,7 +101,7 @@ final class ExportQueue {
                 }
                 if job.savesCaptions {
                     let file = RecordingPackage.freeURL(name: job.url.deletingPathExtension().lastPathComponent, extension: "srt", in: job.url.deletingLastPathComponent())
-                    try Data(Captions.srt(job.project.edits.captions, on: job.project.edits.timeline).utf8).write(to: file, options: .atomic)
+                    try Data(Captions.srt(job.project.edits.captions, on: job.project.edits.timeline, delay: job.project.lead).utf8).write(to: file, options: .atomic)
                 }
                 job.seconds = Date().timeIntervalSince(job.started ?? Date())
                 job.bytes = Int64((try? job.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)

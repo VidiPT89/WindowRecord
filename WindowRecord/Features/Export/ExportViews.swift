@@ -13,7 +13,7 @@ struct ExportSheet: View {
     @State private var savesCaptions = false
 
     /// The vertical preset changes the shape only for this export.
-    private var project: Project { (preset ?? .share).apply(to: editor.project) }
+    private var project: Project { settings.prepared((preset ?? .share).apply(to: editor.project)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.l) {
@@ -81,13 +81,13 @@ struct ExportSheet: View {
     private var details: String {
         let size = settings.size(for: project)
         let picture = settings.format.hasPicture ? "\(Int(size.width)) × \(Int(size.height)) · " : ""
-        return picture + Fmt.clock(project.edits.timeline.outputDuration) + " · " + L("about %@ (estimate)", Fmt.bytes(settings.estimatedSize(for: project)))
+        return picture + Fmt.clock(project.outputDuration) + " · " + L("about %@ (estimate)", Fmt.bytes(settings.estimatedSize(for: project)))
     }
 
     private func start() {
         editor.saveNow()
         do {
-            if settings.format == .gif, project.edits.timeline.outputDuration > ExportSettings.gifLimit { throw RecordError.gifTooLong }
+            if settings.format == .gif, project.outputDuration > ExportSettings.gifLimit { throw RecordError.gifTooLong }
             try model.exports.add(project, package: editor.package, settings: settings, savesCaptions: savesCaptions && !project.edits.captions.isEmpty)
             dismiss()
             model.closeEditor()

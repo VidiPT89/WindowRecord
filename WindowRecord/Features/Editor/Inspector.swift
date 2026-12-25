@@ -6,7 +6,7 @@ struct Inspector: View {
     @State private var tab = AppEnvironment.initialInspectorTab.flatMap(Tab.init(rawValue:)) ?? .style
 
     private enum Tab: String, CaseIterable {
-        case style, zoom, cursor, camera, captions, sound, notes, cover
+        case style, zoom, cursor, camera, captions, sound, notes, cover, brand, chapters
         @MainActor var title: String {
             switch self {
             case .style: L("Style")
@@ -17,16 +17,18 @@ struct Inspector: View {
             case .sound: L("Sound")
             case .notes: L("Text")
             case .cover: L("Hide")
+            case .brand: L("Brand")
+            case .chapters: L("Chapters")
             }
         }
-        var symbol: String { [.style: "paintpalette.fill", .zoom: "plus.magnifyingglass", .cursor: "cursorarrow", .camera: "video.fill", .captions: "captions.bubble.fill", .sound: "speaker.wave.2.fill", .notes: "textformat", .cover: "eye.slash.fill"][self]! }
+        var symbol: String { [.style: "paintpalette.fill", .zoom: "plus.magnifyingglass", .cursor: "cursorarrow", .camera: "video.fill", .captions: "captions.bubble.fill", .sound: "speaker.wave.2.fill", .notes: "textformat", .cover: "eye.slash.fill", .brand: "signature", .chapters: "list.bullet"][self]! }
     }
 
     private var tabs: [Tab] {
         Tab.allCases.filter { tab in
             switch tab {
-            case .style, .cover, .notes: editor.hasPicture
-            case .captions: !editor.isStill
+            case .style, .cover, .notes, .brand: editor.hasPicture
+            case .captions, .chapters: !editor.isStill
             case .zoom: editor.hasPicture && !editor.isStill
             case .cursor: editor.hasPointer || !editor.events.keys.isEmpty || !editor.events.drawings.isEmpty
             case .camera: editor.project.media.camera != nil
@@ -69,6 +71,8 @@ struct Inspector: View {
                     case .sound: SoundPanel(editor: editor)
                     case .notes: AnnotationPanel(editor: editor)
                     case .cover: CoverPanel(editor: editor)
+                    case .brand: BrandPanel(editor: editor)
+                    case .chapters: ChapterPanel(editor: editor)
                     }
                 }
                 .padding(Tokens.Space.l)

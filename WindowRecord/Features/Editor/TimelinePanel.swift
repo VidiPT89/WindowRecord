@@ -129,7 +129,7 @@ struct TimelinePanel: View {
     @MainActor
     static func snap(_ time: Double, editor: EditorModel, perSecond: CGFloat, ignoring id: UUID? = nil) -> Double {
         let edits = editor.edits
-        var edges = [0, editor.duration, editor.playhead, edits.timeline.trimStart, edits.timeline.trimEnd] + editor.events.markers + edits.timeline.segments.map(\.start)
+        var edges = [0, editor.duration, editor.playhead, edits.timeline.trimStart, edits.timeline.trimEnd] + editor.flags + edits.timeline.segments.map(\.start)
         for (blockID, start, end) in edits.zooms.map({ ($0.id, $0.start, $0.end) }) + edits.cameraBlocks.map({ ($0.id, $0.start, $0.end) }) + edits.redactions.map({ ($0.id, $0.start, $0.end) }) + edits.captions.map({ ($0.id, $0.start, $0.end) }) + edits.annotations.map({ ($0.id, $0.start, $0.end) }) where blockID != id {
             edges += [start, end]
         }
@@ -169,10 +169,11 @@ private struct Ruler: View {
                 context.draw(Text(Fmt.clock(time, tenths: step < 1)).font(Tokens.Typography.caption).monospacedDigit().foregroundStyle(Tokens.Palette.secondary), at: CGPoint(x: x + 3, y: 7), anchor: .leading)
                 time += step
             }
-            for marker in editor.events.markers {
+            for marker in editor.flags {
                 let x = CGFloat(marker) * perSecond
-                context.fill(Path { $0.addLines([CGPoint(x: x, y: 8), CGPoint(x: x + 9, y: 12), CGPoint(x: x, y: 16)]) }, with: .color(Tokens.Palette.amber))
-                context.fill(Path(CGRect(x: x - 1, y: 8, width: 1.5, height: 14)), with: .color(Tokens.Palette.amber))
+                let tint = editor.edits.chapters.contains { $0.time == marker } ? Tokens.Palette.lens : Tokens.Palette.amber
+                context.fill(Path { $0.addLines([CGPoint(x: x, y: 8), CGPoint(x: x + 9, y: 12), CGPoint(x: x, y: 16)]) }, with: .color(tint))
+                context.fill(Path(CGRect(x: x - 1, y: 8, width: 1.5, height: 14)), with: .color(tint))
             }
         }
         .contentShape(Rectangle())
@@ -190,7 +191,7 @@ private struct Ruler: View {
 extension TimelinePanel {
     @MainActor
     static func snapToMarkers(_ time: Double, editor: EditorModel, perSecond: CGFloat) -> Double {
-        editor.events.markers.first { abs($0 - time) < 5 / Double(perSecond) } ?? time
+        editor.flags.first { abs($0 - time) < 5 / Double(perSecond) } ?? time
     }
 }
 

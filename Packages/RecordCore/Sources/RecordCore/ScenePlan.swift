@@ -127,7 +127,7 @@ public final class ScenePlan: Sendable {
     func caption(at time: Double) -> String? {
         let edits = project.edits
         guard edits.captionStyle.visible else { return nil }
-        let text = edits.captions.last { time >= $0.start && time < $0.end }?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = edits.captions.last { time >= $0.start && time < $0.end }?.text.trimmed
         return text?.isEmpty == false ? text : nil
     }
 

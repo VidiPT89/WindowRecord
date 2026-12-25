@@ -91,7 +91,7 @@ struct RecordingCard: View {
                     .aspectRatio(16.0 / 10, contentMode: .fit)
                     .overlay(alignment: .bottomTrailing) {
                         if item.project.kind != .image {
-                            Text(Fmt.clock(item.project.edits.timeline.outputDuration)).font(Tokens.Typography.captionStrong).monospacedDigit().foregroundStyle(Tokens.Palette.paper)
+                            Text(Fmt.clock(item.project.outputDuration)).font(Tokens.Typography.captionStrong).monospacedDigit().foregroundStyle(Tokens.Palette.paper)
                                 .padding(.horizontal, Tokens.Space.s).padding(.vertical, 3).background(Tokens.Palette.night.opacity(0.8), in: Capsule()).padding(Tokens.Space.s)
                         }
                     }
@@ -128,7 +128,7 @@ struct RecordingCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(item.project.name)
-        .accessibilityValue("\(Fmt.spoken(item.project.edits.timeline.outputDuration)), \(Fmt.dateTime(item.project.createdAt))")
+        .accessibilityValue("\(Fmt.spoken(item.project.outputDuration)), \(Fmt.dateTime(item.project.createdAt))")
         .accessibilityIdentifier("recording")
     }
 }
@@ -218,7 +218,7 @@ struct LibraryView: View {
                         Text(([Fmt.dateTime(item.project.createdAt)] + item.project.tags).joined(separator: " · ")).font(Tokens.Typography.caption).foregroundStyle(Tokens.Palette.secondary).lineLimit(1)
                     }
                     Spacer()
-                    Text(Fmt.clock(item.project.edits.timeline.outputDuration)).monospacedDigit()
+                    Text(Fmt.clock(item.project.outputDuration)).monospacedDigit()
                     Text(Fmt.bytes(item.bytes)).monospacedDigit().foregroundStyle(Tokens.Palette.secondary).frame(width: 80, alignment: .trailing)
                     Menu { RecordingActions(item: item) } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel(L("Actions"))
                 }

@@ -102,6 +102,7 @@ struct Preferences: Codable, Equatable {
     var look = Look()
     var savedLooks: [SavedLook] = []
     var setups: [SavedSetup] = []
+    var brand: Brand?
     var export = ExportPreset.share.settings
     var exportBookmark: Data?
 
@@ -189,6 +190,7 @@ final class AppSettings {
         var fresh = Preferences()
         fresh.finishedGuide = true
         fresh.folderBookmark = values.folderBookmark
+        BrandStore.forget()
         values = fresh
     }
 

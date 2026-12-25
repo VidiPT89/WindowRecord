@@ -24,10 +24,23 @@ final class EditorModel {
     var problem: String?
     /// Seconds of the recording.
     private(set) var playhead = 0.0
-    var selection: Selection? { didSet { if selection != nil { cropPicture = nil } } }
+    /// Seconds of the finished video, titles included.
+    private(set) var position = 0.0
+    enum CardPlace { case opening, closing }
+    /// The title that is being seen, if any.
+    private(set) var cardPlace: CardPlace?
+    var selection: Selection? {
+        didSet {
+            guard selection != nil else { return }
+            endCropping()
+            // A title covers what was chosen.
+            if cardPlace != nil, !isPlaying { seek(to: playhead) }
+        }
+    }
     var isExporting = false
     /// The whole recorded picture, while the crop is being chosen.
     private(set) var cropPicture: CGImage?
+    @ObservationIgnored private var cropping: Task<Void, Never>?
     /// Pauses waiting for a decision. Nil when nobody is looking for them.
     var silences: [SilenceCut]?
     var voiceWork: VoiceWork?
@@ -41,8 +54,8 @@ final class EditorModel {
     @ObservationIgnored let player = AVPlayer()
     @ObservationIgnored private var media: RecordingMedia?
     @ObservationIgnored private var scene: BuiltScene?
-    /// The cuts of what is playing, which are the old ones for a moment after a change.
-    @ObservationIgnored private var playedTimeline: RecordCore.Timeline?
+    /// The edits of what is playing, which are the old ones for a moment after a change.
+    @ObservationIgnored private var played: Project?
     @ObservationIgnored private var source: CIImage?
     @ObservationIgnored private var observer: Any?
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
@@ -66,6 +79,8 @@ final class EditorModel {
     var isStill: Bool { project.kind == .image }
     /// Zoom, pointer and clicks only make sense when the screen was recorded.
     var hasPointer: Bool { events.hasPointer }
+    /// Markers made while recording, and chapters.
+    var flags: [Double] { events.markers + edits.chapters.map(\.time) }
 
     init(package: RecordingPackage, project: Project) {
         self.package = package
@@ -74,11 +89,12 @@ final class EditorModel {
         self.events = events
         plan = ScenePlan(project: project, events: events, packageURL: package.url)
         playhead = project.edits.timeline.pieces.first?.sourceStart ?? 0
+        position = project.lead
         player.actionAtItemEnd = .pause
         observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
                 guard let self, self.isPlaying, !self.isSeeking else { return }
-                self.playhead = (self.playedTimeline ?? self.timeline).sourceTime(output: time.seconds)
+                self.place(at: time.seconds, in: self.played ?? self.project)
             }
         }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] note in
@@ -177,10 +193,10 @@ final class EditorModel {
     }
 
     private func apply(_ new: Edits) {
-        let old = project.edits
+        let old = project.edits, oldTitles = [project.lead, project.tail]
         project.edits = new
         dropMissingSelection()
-        let tracksChanged = old.timeline != new.timeline || old.audio != new.audio || old.cursor.clickSound != new.cursor.clickSound
+        let tracksChanged = old.timeline != new.timeline || old.audio != new.audio || old.cursor.clickSound != new.cursor.clickSound || oldTitles != [project.lead, project.tail]
         fading?.cancel()
         if old.look != new.look, old.look.background.kind != .image, new.look.background.kind != .image, !tracksChanged,
            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, old.look.background != new.look.background {
@@ -262,12 +278,11 @@ final class EditorModel {
         let plan = plan, size = edits.canvas.size(source: project.pixelSize)
         guard isStill else {
             guard let scene, hasPicture else { return nil }
-            let cuts = playedTimeline ?? timeline
             let generator = AVAssetImageGenerator(asset: scene.composition)
             generator.videoComposition = SceneBuilder.videoComposition(for: scene, plan: plan, size: size, frameRate: 60)
             generator.requestedTimeToleranceBefore = .zero
             generator.requestedTimeToleranceAfter = .zero
-            return try? await generator.image(at: CMTime(seconds: min(cuts.outputTime(source: playhead), max(0, cuts.outputDuration - 0.02)), preferredTimescale: 60_000)).image
+            return try? await generator.image(at: CMTime(seconds: min(position, max(0, scene.duration - 0.02)), preferredTimescale: 60_000)).image
         }
         guard let source else { return nil }
         let picture = source
@@ -276,7 +291,7 @@ final class EditorModel {
 
     /// Saves what is being seen in the folder of the exports.
     func saveImage(_ type: UTType) async throws -> URL {
-        let name = isStill ? project.name : "\(project.name) \(Fmt.clock(timeline.outputTime(source: playhead)).replacingOccurrences(of: ":", with: "."))"
+        let name = isStill ? project.name : "\(project.name) \(Fmt.clock(position).replacingOccurrences(of: ":", with: "."))"
         guard let image = await finishedImage() else { throw RecordError.exportFailed("image") }
         let folder = AppSettings.shared.exportFolder
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -290,10 +305,17 @@ final class EditorModel {
     func startCropping() {
         pause()
         selection = nil
-        Task { cropPicture = await package.frame(project, at: playhead, maximumSize: CGSize(width: 1920, height: 1920)) }
+        cropping?.cancel()
+        cropping = Task {
+            let picture = await package.frame(project, at: playhead, maximumSize: CGSize(width: 1920, height: 1920))
+            if !Task.isCancelled { cropPicture = picture }
+        }
     }
 
-    func endCropping() { cropPicture = nil }
+    func endCropping() {
+        cropping?.cancel()
+        cropPicture = nil
+    }
 
     func crop(_ area: CGRect?) {
         change("crop") { $0.canvas.crop = area.flatMap { $0.width > 0.999 && $0.height > 0.999 ? nil : $0 } }
@@ -312,7 +334,8 @@ final class EditorModel {
         do {
             let scene = try SceneBuilder.build(plan: plan, media: media, size: previewSize, frameRate: 60, speech: microphoneWave?.speech ?? [])
             self.scene = scene
-            playedTimeline = timeline
+            let old = played ?? project
+            played = project
             let item = AVPlayerItem(asset: scene.composition)
             item.videoComposition = scene.videoComposition
             item.audioMix = scene.audioMix
@@ -321,10 +344,20 @@ final class EditorModel {
             isSeeking = false
             nextSeek = nil
             player.replaceCurrentItem(with: item)
-            seek(to: playhead)
+            returnToPlace(from: old)
             if wasPlaying { player.play() }
             problem = nil
         } catch { problem = describe(error) }
+    }
+
+    /// Where it was before the video was put together again, also in the middle of a title.
+    private func returnToPlace(from old: Project) {
+        guard let cardPlace else { return seek(to: playhead) }
+        let isOpening = cardPlace == .opening, length = isOpening ? project.lead : project.tail
+        guard length > 0 else { return seek(to: playhead) }
+        if !isPlaying, length != (isOpening ? old.lead : old.tail) { return show(cardPlace) }
+        let elapsed = min(max(isOpening ? position : position - old.outputDuration + old.tail, 0.02), length - 0.02)
+        seek(output: isOpening ? elapsed : project.outputDuration - length + elapsed)
     }
 
     // MARK: Playing
@@ -333,7 +366,8 @@ final class EditorModel {
 
     func play() {
         guard !isStill, player.currentItem != nil else { return }
-        if timeline.outputTime(source: playhead) >= timeline.outputDuration - 0.05 { seek(to: timeline.pieces.first?.sourceStart ?? 0) }
+        // The start of the recording, or the end of everything: from the very beginning, with the title.
+        if position >= project.outputDuration - 0.05 || abs(position - project.lead) < 0.02 { seek(output: 0) }
         isPlaying = true
         player.play()
     }
@@ -344,8 +378,37 @@ final class EditorModel {
     }
 
     func seek(to source: Double) {
-        playhead = min(max(source, 0), duration)
-        let output = timeline.outputTime(source: playhead)
+        let source = min(max(source, 0), duration)
+        go(to: project.outputTime(source: source))
+        // Also where the recording was cut, which has no place of its own in the video.
+        playhead = source
+        cardPlace = nil
+    }
+
+    /// - Parameter output: seconds of the finished video.
+    private func seek(output: Double) {
+        let output = min(max(output, 0), project.outputDuration)
+        place(at: output, in: project)
+        go(to: output)
+    }
+
+    private func place(at output: Double, in project: Project) {
+        position = output
+        playhead = project.sourceTime(output: output)
+        let end = project.outputDuration - project.tail
+        cardPlace = output < project.lead ? .opening : (project.tail > 0 && output > end ? .closing : nil)
+    }
+
+    /// Stops on a title, with all of its text in.
+    func show(_ card: CardPlace) {
+        pause()
+        let length = card == .opening ? project.lead : project.tail
+        guard length > 0 else { return seek(to: playhead) }
+        seek(output: card == .opening ? length - 0.5 : project.outputDuration - 0.1)
+    }
+
+    private func go(to output: Double) {
+        position = output
         // Only one at a time: the last place asked for wins.
         guard !isSeeking else { return nextSeek = output }
         run(output)
@@ -354,7 +417,7 @@ final class EditorModel {
     private func run(_ output: Double) {
         guard let item = player.currentItem else { return }
         isSeeking = true
-        item.seek(to: CMTime(seconds: min(output, max(0, timeline.outputDuration - 0.01)), preferredTimescale: 60_000), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+        item.seek(to: CMTime(seconds: min(output, max(0, (scene?.duration ?? project.outputDuration) - 0.01)), preferredTimescale: 60_000), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
                 self.isSeeking = false
@@ -370,15 +433,16 @@ final class EditorModel {
     func step(_ seconds: Double) {
         let wasPlaying = isPlaying
         if abs(seconds) < 0.5 { pause() }
-        seek(to: timeline.sourceTime(output: min(max(timeline.outputTime(source: playhead) + seconds, 0), timeline.outputDuration)))
+        seek(output: position + seconds)
         if wasPlaying, abs(seconds) >= 0.5 { player.play() }
     }
 
     // MARK: Tools
 
     func split() { change { $0.timeline.split(at: playhead) } }
-    func trimStart() { change { $0.timeline.trim(start: playhead) } }
-    func trimEnd() { change { $0.timeline.trim(end: playhead) } }
+    // On a title there is no place of the recording to cut at: it would take almost everything out.
+    func trimStart() { if cardPlace == nil { change { $0.timeline.trim(start: playhead) } } }
+    func trimEnd() { if cardPlace == nil { change { $0.timeline.trim(end: playhead) } } }
 
     func addZoom(at time: Double? = nil) {
         let time = time ?? playhead
@@ -404,10 +468,12 @@ final class EditorModel {
 
     /// Covers from here to the end: forgetting to end it is safer than forgetting to start it.
     func addRedaction() {
-        let block = Redaction(start: isStill ? 0 : playhead, end: duration, rect: CGRect(x: 0.35, y: 0.4, width: 0.3, height: 0.14))
+        let start = isStill ? 0 : min(playhead, max(0, duration - 0.5)), view = plan.viewport.viewport(at: start)
+        let block = Redaction(start: start, end: duration, rect: CGRect(x: view.minX + view.width * 0.35, y: view.minY + view.height * 0.4, width: view.width * 0.3, height: view.height * 0.14))
         pause()
         change { $0.redactions.append(block) }
         selection = .redaction(block.id)
+        if start != playhead { seek(to: start) }
     }
 
     /// The free space around a time where a new block fits.
@@ -436,17 +502,26 @@ final class EditorModel {
     }
 
     func chooseBackgroundImage() {
+        guard let name = chooseImage(named: "background") else { return }
+        change {
+            $0.look.background.kind = .image
+            $0.look.background.image = name
+        }
+    }
+
+    /// Asks for a picture and copies it into the recording. Returns the name of the copy.
+    func chooseImage(named prefix: String) -> String? {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .jpeg, .heic, .tiff]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let name = "background-\(UUID().uuidString.prefix(8)).\(url.pathExtension.lowercased())"
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        let name = "\(prefix)-\(UUID().uuidString.prefix(8)).\(url.pathExtension.lowercased())"
         do {
             try FileManager.default.copyItem(at: url, to: package.url.appendingPathComponent(name))
-            change {
-                $0.look.background.kind = .image
-                $0.look.background.image = name
-            }
-        } catch { problem = describe(error) }
+            return name
+        } catch {
+            problem = describe(error)
+            return nil
+        }
     }
 
     // MARK: Saving

@@ -32,7 +32,12 @@ public final class SceneRenderer: @unchecked Sendable {
     ///   - time: in the recording, not in the edited video.
     ///   - size: of the video, in pixels.
     public func image(_ plan: ScenePlan, at time: Double, screen: CIImage?, camera: CIImage?, size: CGSize) -> CIImage {
+        image(plan, at: time, screen: screen, camera: camera, card: nil, size: size)
+    }
+
+    func image(_ plan: ScenePlan, at time: Double, screen: CIImage?, camera: CIImage?, card: CardMoment?, size: CGSize) -> CIImage {
         let canvas = CGRect(origin: .zero, size: size)
+        if let card, card.opacity > 0.999 { return cardLayer(card, plan: plan, size: size).cropped(to: canvas) }
         var result = backdrop(plan, size: size)
         let frame = plan.contentFrame(in: size)
 
@@ -52,6 +57,8 @@ public final class SceneRenderer: @unchecked Sendable {
         if let key = plan.key(at: time) {
             result = keyBadge(key.text, opacity: key.opacity, size: size, raised: max(0, raised)).composited(over: result)
         }
+        if let mark = watermarkLayer(plan, size: size) { result = mark.composited(over: result) }
+        if let card, card.opacity > 0.001 { result = cardLayer(card, plan: plan, size: size).faded(card.opacity).composited(over: result) }
         return result.cropped(to: canvas)
     }
 
@@ -219,7 +226,7 @@ public final class SceneRenderer: @unchecked Sendable {
         let scale = contentSize.height / base / detail
         let key = "note-\(item.kind)-\(item.text)-\(item.color)-\(item.size)-\(item.from)-\(item.to)-\(Int(shape.width))x\(Int(shape.height))"
         if item.kind == .text {
-            guard !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let image = cached(key, {
+            guard !item.text.trimmed.isEmpty, let image = cached(key, {
                 let layout = TextArt.layout(item.text, font: shape.height * 0.042 * item.size, color: item.color.readable, maximumWidth: shape.width * 0.7)
                 return draw(width: Int(layout.size.width), height: Int(layout.size.height)) { TextArt.draw(layout, background: item.color.cgColor, in: $0) }
             }) else { return nil }
@@ -305,6 +312,87 @@ public final class SceneRenderer: @unchecked Sendable {
             context.textPosition = CGPoint(x: (width - bounds.width) / 2 - bounds.minX, y: (height - bounds.height) / 2 - bounds.minY)
             CTLineDraw(line, context)
         }
+    }
+
+    // MARK: Watermark and titles
+
+    private func watermarkLayer(_ plan: ScenePlan, size: CGSize) -> CIImage? {
+        let mark = plan.project.edits.watermark, short = min(size.width, size.height)
+        guard mark.isShown else { return nil }
+        let layer: CIImage?
+        if let name = mark.image {
+            layer = logo(name, plan: plan, inside: CGSize(width: short * 0.3 * mark.size, height: short * 0.11 * mark.size))
+        } else {
+            layer = textLayer(mark.text.trimmed, font: short * 0.034 * mark.size, color: RGB(1, 1, 1), shadow: true, size: size)
+        }
+        guard let layer else { return nil }
+        let gap = short * 0.035
+        let x = mark.place == .topLeft || mark.place == .bottomLeft ? gap : size.width - gap - layer.extent.width
+        let y = mark.place == .bottomLeft || mark.place == .bottomRight ? gap : size.height - gap - layer.extent.height
+        return layer.transformed(by: CGAffineTransform(translationX: x.rounded(), y: y.rounded())).faded(mark.opacity)
+    }
+
+    private func logo(_ name: String, plan: ScenePlan, inside room: CGSize) -> CIImage? {
+        guard let folder = plan.packageURL else { return nil }
+        return cached("logo-\(plan.project.id)-\(name)-\(room)") {
+            guard let source = CIImage(contentsOf: folder.appendingPathComponent(name), options: [.applyOrientationProperty: true]), !source.extent.isEmpty else { return nil }
+            let scale = min(room.width / source.extent.width, room.height / source.extent.height)
+            let filter = CIFilter.lanczosScaleTransform()
+            filter.inputImage = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
+            filter.scale = Float(scale)
+            filter.aspectRatio = 1
+            let bounds = CGRect(x: 0, y: 0, width: max(1, (source.extent.width * scale).rounded()), height: max(1, (source.extent.height * scale).rounded()))
+            return filter.outputImage.flatMap { context.createCGImage($0, from: bounds, format: .RGBA8, colorSpace: Self.colorSpace) }.map { CIImage(cgImage: $0) }
+        }
+    }
+
+    private func textLayer(_ text: String, font: Double, color: RGB, shadow: Bool = false, size: CGSize) -> CIImage? {
+        guard !text.isEmpty else { return nil }
+        return cached("text-\(text)-\(font)-\(color)-\(size.width)") {
+            let layout = TextArt.layout(text, font: font, color: color, maximumWidth: size.width * 0.84)
+            return draw(width: Int(layout.size.width), height: Int(layout.size.height)) { context in
+                if shadow { context.setShadow(offset: .zero, blur: font * 0.3, color: CGColor(gray: 0, alpha: 0.65)) }
+                TextArt.draw(layout, background: CGColor(gray: 0, alpha: 0), in: context)
+            }
+        }
+    }
+
+    /// The background of the video, quieter, with the logo, the title and the subtitle in the middle.
+    private func cardLayer(_ moment: CardMoment, plan: ScenePlan, size: CGSize) -> CIImage {
+        let short = min(size.width, size.height), bounds = CGRect(origin: .zero, size: size)
+        let edits = plan.project.edits, look = edits.look.background
+        let (scrim, ink) = Self.cardInk(look)
+        let back = cached("card-\(plan.project.id)-\(look.hashValue)-\(size)") {
+            let base = look.kind == .none ? CIImage(color: CIColor(cgColor: RGB(hex: 0x17151C).cgColor)).cropped(to: bounds) : background(look, packageURL: plan.packageURL, size: size)
+            let veil = CIImage(color: CIColor(cgColor: scrim)).cropped(to: bounds)
+            return context.createCGImage(veil.composited(over: base), from: bounds, format: .RGBA8, colorSpace: Self.colorSpace).map { CIImage(cgImage: $0) }
+        } ?? CIImage(color: .black).cropped(to: bounds)
+
+        let mark = edits.watermark
+        var lines: [(image: CIImage, gap: Double, opacity: Double)] = []
+        if mark.visible, let name = mark.image, let image = logo(name, plan: plan, inside: CGSize(width: short * 0.5, height: short * 0.17)) { lines.append((image, short * 0.02, 1)) }
+        if let image = textLayer(moment.card.title.trimmed, font: short * 0.088, color: ink, size: size) { lines.append((image, 0, 1)) }
+        if let image = textLayer(moment.card.subtitle.trimmed, font: short * 0.042, color: ink, size: size) { lines.append((image, 0, 0.78)) }
+
+        let height = lines.reduce(0) { $0 + $1.image.extent.height + $1.gap }
+        var top = (size.height + height) / 2, result = back
+        for (index, line) in lines.enumerated() {
+            let entrance = moment.entrance(index), extent = line.image.extent
+            top -= extent.height
+            result = line.image.transformed(by: CGAffineTransform(translationX: ((size.width - extent.width) / 2).rounded(), y: (top - (1 - entrance) * short * 0.03).rounded()))
+                .faded(entrance * line.opacity).composited(over: result)
+            top -= line.gap
+        }
+        return result
+    }
+
+    /// Something over the background so that text can be read, and the colour of the text.
+    static func cardInk(_ background: Background) -> (scrim: CGColor, ink: RGB) {
+        let colors = background.kind == .image || background.kind == .none ? [] : background.colors
+        let count = Double(max(1, colors.count))
+        let mean = RGB(colors.reduce(0) { $0 + $1.r } / count, colors.reduce(0) { $0 + $1.g } / count, colors.reduce(0) { $0 + $1.b } / count)
+        let ink = colors.isEmpty ? RGB(1, 1, 1) : mean.readable
+        return ink == RGB(1, 1, 1) ? (CGColor(gray: 0, alpha: background.kind == .none ? 0 : 0.42), ink) : (CGColor(gray: 1, alpha: 0.4), ink)
     }
 
     // MARK: Background

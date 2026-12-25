@@ -92,7 +92,7 @@ extension EditorModel {
         panel.allowedContentTypes = [UTType(filenameExtension: "srt") ?? .plainText]
         panel.nameFieldStringValue = RecordingPackage.cleanName(project.name) + ".srt"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try Data(Captions.srt(edits.captions, on: timeline).utf8).write(to: url, options: .atomic) } catch { problem = describe(error) }
+        do { try Data(Captions.srt(edits.captions, on: timeline, delay: project.lead).utf8).write(to: url, options: .atomic) } catch { problem = describe(error) }
     }
 
     // MARK: Pauses

@@ -91,7 +91,7 @@ public enum Captions {
     /// Where the captions play in the edited video. The ones that were cut are left out.
     public static func placed(_ captions: [Caption], on timeline: Timeline) -> [Caption] {
         captions.sorted { $0.start < $1.start }.compactMap { caption in
-            let text = caption.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = caption.text.trimmed
             let start = timeline.outputTime(source: caption.start), end = timeline.outputTime(source: caption.end)
             guard !text.isEmpty, end - start > 0.08 else { return nil }
             var copy = caption
@@ -103,11 +103,12 @@ public enum Captions {
     }
 
     /// The contents of an `.srt` file.
-    public static func srt(_ captions: [Caption], on timeline: Timeline) -> String {
+    /// - Parameter delay: seconds of title before the recording.
+    public static func srt(_ captions: [Caption], on timeline: Timeline, delay: Double = 0) -> String {
         placed(captions, on: timeline).enumerated().map { index, caption in
             // An empty line would end the caption early.
             let text = caption.text.split(whereSeparator: \.isNewline).joined(separator: "\n")
-            return "\(index + 1)\n\(stamp(caption.start)) --> \(stamp(caption.end))\n\(text)\n"
+            return "\(index + 1)\n\(stamp(caption.start + delay)) --> \(stamp(caption.end + delay))\n\(text)\n"
         }.joined(separator: "\n")
     }
 

@@ -10,6 +10,8 @@
   <img src="docs/screenshots/home.png" width="49%" alt="Home with the capture modes and the sources">
   <img src="docs/screenshots/recording.png" width="49%" alt="Floating bar and camera bubble while recording">
   <img src="docs/screenshots/editor.png" width="49%" alt="Editor with the preview and the timeline">
+  <img src="docs/screenshots/titles.png" width="49%" alt="Opening title and chapters in the editor">
+  <img src="docs/screenshots/crop.png" width="49%" alt="Cropping the picture">
   <img src="docs/screenshots/library.png" width="49%" alt="Library with every recording">
 </p>
 
@@ -36,6 +38,10 @@
 - ✅ Optional on-screen shortcuts: only key combinations and special keys, never typed text
 - ✅ Original, 16:9, 9:16, 1:1 and 4:3 formats
 - ✅ Crop the picture after recording, and save any moment as an image
+- ✅ Watermark with your logo or your name, in the corner you choose
+- ✅ Opening and closing titles, added before and after the recording instead of over it
+- ✅ Chapters, made from the markers of the recording or by hand, and copied as a list for YouTube
+- ✅ Keep your watermark and closing title for every new recording
 - ✅ Export to MP4, MOV, GIF and M4A, up to 4K at 60 fps, in a background queue
 - ✅ The original recording is never changed
 - ✅ Recovery of a recording that was interrupted
@@ -88,7 +94,7 @@ On first launch, the setup guide explains what the app does and asks for **Scree
 
 Pick **Full Screen**, **Window**, **Area** or **App**, choose the sources and press **Record**. The floating bar pauses, adds markers, draws and finishes. When you stop, the recording opens in the editor with its zooms already in place.
 
-In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Captions** turns what you said into text you can correct, and **Sound** finds the pauses worth cutting and cleans the voice. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
+In the **Editor**, trim the timeline, move or add zooms, and change the background, the cursor and the camera. **Captions** turns what you said into text you can correct, and **Sound** finds the pauses worth cutting and cleans the voice. **Brand** adds your watermark and the titles, and **Chapters** names the parts of the video. **Export** saves the video in the format you choose. Everything you recorded is in the **Library**, and the original always stays as it was.
 
 | Shortcut | Action            |
 | -------- | ----------------- |
@@ -110,7 +116,7 @@ Run the engine checks:
 ./scripts/test.sh
 ```
 
-They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, captions, pauses, rendering, every export format, recovery, and that every user-facing string exists in both languages.
+They use generated media in temporary folders, never your screen, and cover coordinates, timing and pauses, automatic zoom, the cursor, the timeline, titles and chapters, captions, pauses, rendering, every export format, recovery, and that every user-facing string exists in both languages.
 
 Run the Xcode unit and UI tests:
 

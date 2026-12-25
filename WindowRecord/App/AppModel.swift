@@ -84,6 +84,19 @@ final class AppModel {
             if let item = library.visible.first { edit(item) }
             editor?.change { $0.canvas.crop = CGRect(x: 0.12, y: 0.1, width: 0.7, height: 0.72) }
             editor?.startCropping()
+        case "titles":
+            if let item = library.visible.first { edit(item) }
+            while let editor, !editor.isReady { try? await Task.sleep(for: .milliseconds(100)) }
+            editor?.change { edits in
+                edits.watermark.visible = true
+                edits.watermark.text = "ividi.dev"
+                edits.opening.visible = true
+                edits.opening.title = L("Poster in three colours")
+                edits.opening.subtitle = L("Tutorial")
+                edits.chapters = [Chapter(time: 0, title: L("Introduction")), Chapter(time: 4, title: L("Colour")), Chapter(time: 8, title: L("Export"))]
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            editor?.show(.opening)
         case "library": section = .library
         case "editor": if let item = library.visible.first { edit(item) }
         case "exports": library.visible.prefix(2).forEach(quickExport)
@@ -428,7 +441,11 @@ final class AppModel {
         var edits = Edits()
         edits.look = settings.values.look
         do {
-            let (package, project) = try await RecordingPackage.importVideo(url, name: url.deletingPathExtension().lastPathComponent, into: settings.recordingsFolder, edits: edits)
+            var (package, project) = try await RecordingPackage.importVideo(url, name: url.deletingPathExtension().lastPathComponent, into: settings.recordingsFolder, edits: edits)
+            if settings.values.brand != nil {
+                BrandStore.apply(settings.values.brand, to: &project.edits, in: package)
+                try package.save(project)
+            }
             await package.writeThumbnail(project)
             library.insert(package)
             section = .library

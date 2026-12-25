@@ -210,7 +210,7 @@ private struct StageOverlay: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.contentShape(Rectangle()).onTapGesture { if editor.selection == nil { editor.togglePlay() } else { editor.selection = nil } }
-            if !editor.isPlaying {
+            if !editor.isPlaying, editor.cardPlace == nil {
                 switch editor.selection {
                 case .zoom(let id): if let block = editor.edits.zooms.first(where: { $0.id == id }) { aim(block) }
                 case .redaction(let id): if let block = editor.edits.redactions.first(where: { $0.id == id }) { cover(block) }

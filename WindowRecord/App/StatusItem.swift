@@ -98,7 +98,7 @@ private struct MenuBarPanel: View {
                             Thumbnail(image: item.thumbnail, kind: item.project.kind).frame(width: 52, height: 32).clipShape(RoundedRectangle(cornerRadius: 5))
                             VStack(alignment: .leading) {
                                 Text(item.project.name).font(Tokens.Typography.strong).lineLimit(1)
-                                Text(Fmt.clock(item.project.edits.timeline.outputDuration)).font(Tokens.Typography.caption).monospacedDigit().foregroundStyle(Tokens.Palette.secondary)
+                                Text(Fmt.clock(item.project.outputDuration)).font(Tokens.Typography.caption).monospacedDigit().foregroundStyle(Tokens.Palette.secondary)
                             }
                             Spacer()
                         }

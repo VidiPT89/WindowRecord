@@ -57,19 +57,22 @@ try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]
 SWIFT
 swiftc -suppress-warnings "$WORK/shoot.swift" -o "$WORK/shoot"
 
-shoot() { # shoot <file name> <screen> <seconds> <window|all>
+shoot() { # shoot <file name> <screen> <seconds> <window|all> [more arguments]
   if [ -n "${ONLY:-}" ] && [ "$ONLY" != "$1" ]; then return; fi
-  local tag="shot-$1-$$" pid
-  open -n -g "$APP" --args -demo YES -scratch YES -language en -appearance dark -screen "$2" -tag "$tag"
-  sleep "$3"
+  local tag="shot-$1-$$" pid name="$1" screen="$2" seconds="$3" what="$4"
+  shift 4
+  open -n -g "$APP" --args -demo YES -scratch YES -language en -appearance dark -screen "$screen" "$@" -tag "$tag"
+  sleep "$seconds"
   pid="$(pgrep -f "tag $tag\$")"
-  "$WORK/shoot" "$pid" "$4" "$OUT/$1.png" || { kill "$pid"; exit 1; }
+  "$WORK/shoot" "$pid" "$what" "$OUT/$name.png" || { kill "$pid"; exit 1; }
   kill "$pid"
-  echo "$OUT/$1.png"
+  echo "$OUT/$name.png"
 }
 
 # One at a time: several copies would compete for the video encoders.
 shoot home home 10 window
 shoot recording recording 12 all
 shoot editor editor 12 window
+shoot titles titles 13 window -inspector chapters
+shoot crop crop 13 window
 shoot library library 10 window

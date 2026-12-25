@@ -429,9 +429,13 @@ final class RecordingController {
         edits.look = settings.look
         edits.cursor = settings.cursor
         edits.camera = settings.bubble
-        if project.kind == .camera || project.kind == .audio || project.kind == .image { return edits }
+        if project.kind != .audio { BrandStore.apply(settings.brand, to: &edits, in: package) }
+        if project.kind == .image { return edits }
+        let events = package.loadEvents()
+        edits.chapters = EditorModel.chapters(from: events.markers)
+        if project.kind == .camera || project.kind == .audio { return edits }
         if settings.autoZoom {
-            edits.zooms = AutoZoom.blocks(clicks: package.loadEvents().clicks, duration: project.duration, scale: settings.zoomScale)
+            edits.zooms = AutoZoom.blocks(clicks: events.clicks, duration: project.duration, scale: settings.zoomScale)
         }
         return edits
     }

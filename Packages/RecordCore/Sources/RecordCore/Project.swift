@@ -250,6 +250,10 @@ public struct Edits: Codable, Equatable, Sendable {
     public var captions: [Caption] = []
     public var captionStyle = CaptionSettings()
     public var annotations: [Annotation] = []
+    public var watermark = Watermark()
+    public var opening = TitleCard()
+    public var closing = TitleCard()
+    public var chapters: [Chapter] = []
 
     public init() {}
 }

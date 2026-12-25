@@ -80,12 +80,24 @@ public enum SceneBuilder {
         guard !pieces.isEmpty else { throw RecordError.nothingToExport }
         let composition = AVMutableComposition()
 
+        let lead = project.lead, tail = project.tail
+        /// The first or the last picture, held still under a title.
+        func hold(_ source: RecordingMedia.Source, _ track: AVMutableCompositionTrack, at sourceTime: Double, from start: Double, for length: Double) throws {
+            let slice = time(1.0 / 30)
+            let wanted = CMTimeMaximum(source.range.start, CMTimeMinimum(time(sourceTime), source.range.end - slice))
+            let range = CMTimeRange(start: wanted, duration: slice).intersection(source.range)
+            guard length > 0, range.duration > .zero else { return }
+            try track.insertTimeRange(range, of: source.track, at: time(start))
+            track.scaleTimeRange(CMTimeRange(start: time(start), duration: range.duration), toDuration: time(length))
+        }
+
         func add(_ source: RecordingMedia.Source?, _ type: AVMediaType) throws -> AVMutableCompositionTrack? {
             guard let source, let track = composition.addMutableTrack(withMediaType: type, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
+            if type == .video { try hold(source, track, at: pieces[0].sourceStart, from: 0, for: lead) }
             for piece in pieces {
                 let wanted = CMTimeRange(start: time(piece.sourceStart), end: time(piece.sourceEnd))
                 let available = wanted.intersection(source.range)
-                let start = time(piece.outputStart)
+                let start = time(lead + piece.outputStart)
                 if available.duration > .zero {
                     let lead = CMTimeMultiplyByFloat64(available.start - wanted.start, multiplier: 1 / piece.speed)
                     try track.insertTimeRange(available, of: source.track, at: start + lead)
@@ -95,6 +107,7 @@ public enum SceneBuilder {
                     }
                 }
             }
+            if type == .video, let last = pieces.last { try hold(source, track, at: last.sourceEnd - 1.0 / 30, from: lead + last.outputEnd, for: tail) }
             return track
         }
 
@@ -110,7 +123,7 @@ public enum SceneBuilder {
             let curve = GainCurve(volume: volume, duration: duration, fadeIn: edits.audio.fadeIn, fadeOut: edits.audio.fadeOut, ducked: ducked)
             for ramp in curve.ramps {
                 input.setVolumeRamp(fromStartVolume: Float(ramp.from), toEndVolume: Float(ramp.to),
-                                    timeRange: CMTimeRange(start: time(ramp.start), end: time(ramp.end)))
+                                    timeRange: CMTimeRange(start: time(lead + ramp.start), end: time(lead + ramp.end)))
             }
             parameters.append(input)
         }
@@ -132,11 +145,11 @@ public enum SceneBuilder {
             audioMix = AVMutableAudioMix()
             audioMix?.inputParameters = parameters
         }
-        var built = BuiltScene(composition: composition, videoComposition: nil, audioMix: audioMix, duration: duration,
+        var built = BuiltScene(composition: composition, videoComposition: nil, audioMix: audioMix, duration: project.outputDuration,
                                screenTrack: screen?.trackID, cameraTrack: camera?.trackID)
         if screen != nil {
             built = BuiltScene(composition: composition, videoComposition: videoComposition(for: built, plan: plan, size: size, frameRate: frameRate, renderer: renderer),
-                               audioMix: audioMix, duration: duration, screenTrack: screen?.trackID, cameraTrack: camera?.trackID)
+                               audioMix: audioMix, duration: project.outputDuration, screenTrack: screen?.trackID, cameraTrack: camera?.trackID)
         }
         return built
     }
@@ -162,8 +175,8 @@ public enum SceneBuilder {
         let length = sound.range.duration
         var end = CMTime.zero
         for click in plan.events.clicks where timeline.isKept(click.t) {
-            let start = time(timeline.outputTime(source: click.t))
-            guard start >= end, (start + length).seconds <= timeline.outputDuration else { continue }
+            let start = time(plan.project.outputTime(source: click.t))
+            guard start >= end, (start + length).seconds <= plan.project.lead + timeline.outputDuration else { continue }
             try track.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: sound.track, at: start)
             end = start + length
         }

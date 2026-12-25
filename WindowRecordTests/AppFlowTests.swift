@@ -55,6 +55,7 @@ struct AppFlowTests {
         let editor = try #require(model.editor)
         #expect(editor.project.kind == .window)
         #expect(editor.events.markers.count == 1)
+        #expect(editor.edits.chapters.map(\.time) == editor.events.markers)
         #expect(editor.project.media.camera != nil && editor.project.media.microphone != nil && editor.project.media.system != nil)
         #expect(abs(editor.duration - paused) < 3)
         await wait { editor.isReady }
@@ -285,6 +286,92 @@ struct AppFlowTests {
         model.settings.values.countdown = 5
         model.settings.values.save(setupNamed: "lesson")
         #expect(model.settings.values.setups.map(\.countdown) == [5] && model.settings.values.setups[0].id == setup.id)
+    }
+
+    @Test func titlesWatermarkAndChapters() async throws {
+        try await ready()
+        defer { BrandStore.forget() }
+        model.edit(try #require(model.library.items.first { $0.project.kind != .image && $0.project.hasPicture }))
+        let editor = try #require(model.editor)
+        await wait { editor.isReady }
+        let before = editor.project.outputDuration
+        editor.change { edits in
+            edits.opening.visible = true
+            edits.opening.title = "Hello"
+            edits.opening.seconds = 2
+            edits.closing = edits.opening
+        }
+        #expect(editor.project.outputDuration == before + 4)
+        // Past the delay before the video is put together again.
+        try await Task.sleep(for: .milliseconds(400))
+        editor.show(.opening)
+        #expect(editor.cardPlace == .opening && editor.position < 2)
+        editor.show(.closing)
+        #expect(editor.cardPlace == .closing && editor.position > before + 2)
+        editor.seek(to: 1)
+        #expect(editor.cardPlace == nil && abs(editor.position - 3) < 0.001 && editor.playhead == 1)
+        editor.step(-2)
+        #expect(editor.cardPlace == .opening)
+
+        // On a title nothing is trimmed, a cover lands in the picture and lasts, and choosing it shows the recording.
+        editor.show(.closing)
+        let timeline = editor.edits.timeline
+        editor.trimStart()
+        #expect(editor.edits.timeline == timeline)
+        editor.crop(CGRect(x: 0, y: 0, width: 0.3, height: 1))
+        editor.addRedaction()
+        let cover = try #require(editor.edits.redactions.last)
+        #expect(cover.rect.maxX <= 0.3 && cover.end - cover.start >= 0.5 && editor.cardPlace == nil)
+        editor.deleteSelection()
+        editor.crop(nil)
+        editor.startCropping()
+        editor.endCropping()
+
+        // A change of sound in the middle of a title goes on from the same place.
+        editor.show(.opening)
+        editor.step(-1)
+        let place = editor.position
+        editor.change { $0.audio.systemVolume = 0.5 }
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(editor.position == place && editor.cardPlace == .opening && editor.cropPicture == nil)
+
+        // From the start of the recording, playing begins with the title and then moves on.
+        editor.seek(to: 0)
+        editor.play()
+        await wait(3) { editor.position > 0 && editor.position < 1 }
+        #expect(editor.isPlaying && editor.cardPlace == .opening)
+        await wait(6) { editor.cardPlace == nil && editor.playhead > 0.2 }
+        #expect(editor.playhead > 0.2 && editor.position > 2)
+        editor.pause()
+
+        editor.change { $0.chapters = [] }
+        editor.seek(to: 1)
+        editor.addChapter()
+        editor.addChapter()
+        #expect(editor.edits.chapters.map(\.time) == [1])
+        #expect(editor.chapterEntries.map(\.second) == [0])
+
+        // The brand goes with its logo to another recording, and survives this one.
+        let logo = editor.package.url.appendingPathComponent("watermark-test.png")
+        try RecordingPackage.write(try #require(await editor.finishedImage()), to: logo, type: .png)
+        editor.change { $0.watermark.visible = true; $0.watermark.image = "watermark-test.png" }
+        editor.keepBrand()
+        #expect(editor.problem == nil && model.settings.values.brand?.closing == editor.edits.closing && model.settings.values.brand?.watermark == editor.edits.watermark)
+        var still = editor.project
+        still.kind = .image
+        still.edits.closing = TitleCard()
+        #expect(Brand(still, replacing: model.settings.values.brand).closing == editor.edits.closing)
+        let package = try RecordingPackage.create(named: "Brand", in: model.settings.recordingsFolder)
+        defer { try? FileManager.default.removeItem(at: package.url) }
+        var edits = Edits()
+        BrandStore.apply(model.settings.values.brand, to: &edits, in: package)
+        #expect(edits.watermark == editor.edits.watermark && edits.closing == editor.edits.closing && !edits.opening.visible)
+        #expect(FileManager.default.fileExists(atPath: package.url.appendingPathComponent("watermark-test.png").path))
+        BrandStore.forget()
+        #expect(model.settings.values.brand == nil && !FileManager.default.fileExists(atPath: BrandStore.folder.path))
+        try? FileManager.default.removeItem(at: logo)
+        editor.undo()
+        model.closeEditor()
     }
 
     @Test func croppingAndSavingAMoment() async throws {
