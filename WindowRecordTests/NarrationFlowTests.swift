@@ -8,12 +8,17 @@ extension AppFlowTests {
     /// A copy of a demo recording, open in the editor.
     private func copyInEditor() async throws -> EditorModel {
         try await ready()
-        let item = try #require(model.library.items.first { $0.project.media.camera != nil && $0.project.media.microphone != nil })
+        let item = try #require(model.library.items.first { $0.project.media.camera != nil && $0.project.media.microphone != nil && $0.project.duration > 3 })
         let known = Set(model.library.items.map(\.id))
         model.library.duplicate(item)
         model.edit(try #require(model.library.items.first { !known.contains($0.id) }))
         let editor = try #require(model.editor)
         await wait { editor.isReady && editor.microphoneWave != nil }
+        // It can be a copy left by another test, with its cuts, voices and songs.
+        editor.change { edits in
+            edits = Edits()
+            edits.timeline = Timeline(duration: editor.duration)
+        }
         return editor
     }
 
