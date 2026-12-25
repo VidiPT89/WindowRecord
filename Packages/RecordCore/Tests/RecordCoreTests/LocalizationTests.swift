@@ -26,7 +26,10 @@ struct LocalizationTests {
         let files = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)
         while let url = files?.nextObject() as? URL {
             guard url.pathExtension == "swift" else { continue }
-            for match in try String(contentsOf: url, encoding: .utf8).matches(of: /\bL\("((?:[^"\\]|\\.)*)"/) { keys.insert(String(match.1)) }
+            let text = try String(contentsOf: url, encoding: .utf8)
+            for match in text.matches(of: /\bL\("((?:[^"\\]|\\.)*)"/) { keys.insert(String(match.1)) }
+            // The actions for the Shortcuts app are translated by the system.
+            for match in text.matches(of: /(?:LocalizedStringResource = |IntentDescription\()"([^"]+)"/) { keys.insert(String(match.1)) }
         }
         return keys
     }

@@ -19,6 +19,13 @@ public struct RGB: Codable, Hashable, Sendable {
     }
 
     public var cgColor: CGColor { CGColor(srgbRed: r, green: g, blue: b, alpha: 1) }
+
+    /// Black or white, whichever can be read on top of this one.
+    var readable: RGB {
+        func linear(_ value: Double) -> Double { value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
+        let light = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        return light > 0.3 ? RGB(hex: 0x17151C) : RGB(1, 1, 1)
+    }
 }
 
 // MARK: - Look
@@ -197,6 +204,8 @@ public struct AudioSettings: Codable, Hashable, Sendable {
     public var ducking = true
     public var fadeIn: Double = 0
     public var fadeOut: Double = 0
+    /// Plays the voice without the noise of the room, once that file has been made.
+    public var cleanVoice = false
 
     public init() {}
 }
@@ -217,6 +226,9 @@ public struct Edits: Codable, Equatable, Sendable {
     public var removedDrawings: [UUID] = []
     public var showsKeys = true
     public var audio = AudioSettings()
+    public var captions: [Caption] = []
+    public var captionStyle = CaptionSettings()
+    public var annotations: [Annotation] = []
 
     public init() {}
 }
@@ -313,5 +325,6 @@ public enum RecordError: Error, Equatable, Sendable {
     case nothingToExport
     case gifTooLong
     case noAnswer
+    case speechUnavailable
     case cancelled
 }

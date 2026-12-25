@@ -13,11 +13,13 @@ public struct RecordingMedia: @unchecked Sendable {
     let camera: Source?
     let system: Source?
     let microphone: Source?
+    let cleanMicrophone: Source?
     let click: Source?
     /// EXIF orientation of the picture. 1 unless it is an imported video filmed on its side.
     public let rotation: Int
     public var hasSystemAudio: Bool { system != nil }
     public var hasMicrophone: Bool { microphone != nil }
+    public var hasCleanVoice: Bool { cleanMicrophone != nil }
 
     public static func open(_ project: Project, in packageURL: URL) async -> RecordingMedia {
         func clickSource() async -> Source? {
@@ -41,6 +43,7 @@ public struct RecordingMedia: @unchecked Sendable {
         }
         return RecordingMedia(packageURL: packageURL, screen: screen, camera: await source(project.media.camera, .video),
                               system: await source(project.media.system, .audio), microphone: await source(project.media.microphone, .audio),
+                              cleanMicrophone: project.media.microphone == nil ? nil : await source(VoiceCleaner.fileName, .audio),
                               click: await clickSource(),
                               rotation: rotation)
     }
@@ -120,7 +123,7 @@ public enum SceneBuilder {
                 return end - start > 0.05 ? start...end : nil
             } : []
         if !audio.systemMuted { mix(try add(media.system, .audio), volume: audio.systemVolume, ducked: ducked) }
-        if !audio.microphoneMuted { mix(try add(media.microphone, .audio), volume: audio.microphoneVolume, ducked: []) }
+        if !audio.microphoneMuted { mix(try add(audio.cleanVoice ? media.cleanMicrophone ?? media.microphone : media.microphone, .audio), volume: audio.microphoneVolume, ducked: []) }
         if edits.cursor.clickSound, !plan.events.clicks.isEmpty {
             mix(try addClicks(plan, sound: media.click, to: composition), volume: 0.6, ducked: [])
         }

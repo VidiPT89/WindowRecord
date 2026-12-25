@@ -43,8 +43,14 @@ public final class SceneRenderer: @unchecked Sendable {
         if let camera, let state = plan.cameraState(at: time, size: size) {
             result = cameraLayer(camera, state: state, mirrored: plan.project.edits.camera.mirrored, size: size).composited(over: result)
         }
+        var raised = 0.0
+        if let text = plan.caption(at: time) {
+            let layer = captionLayer(text, style: plan.project.edits.captionStyle, size: size)
+            result = layer.composited(over: result)
+            if plan.project.edits.captionStyle.place == .bottom { raised = layer.extent.maxY - size.height * 0.03 }
+        }
         if let key = plan.key(at: time) {
-            result = keyBadge(key.text, opacity: key.opacity, size: size).composited(over: result)
+            result = keyBadge(key.text, opacity: key.opacity, size: size, raised: max(0, raised)).composited(over: result)
         }
         return result.cropped(to: canvas)
     }
@@ -92,6 +98,10 @@ public final class SceneRenderer: @unchecked Sendable {
         let drawings = plan.drawings(at: time)
         if !drawings.isEmpty, let layer = drawingLayer(drawings, at: time, target: target, size: size, unit: target.height / view.height, project: project) {
             picture = layer.composited(over: picture)
+        }
+        for (item, opacity) in plan.annotations(at: time) {
+            guard let layer = annotationLayer(item, contentSize: CGSize(width: target.width / view.width, height: target.height / view.height), base: target.height, project: project) else { continue }
+            picture = layer.faded(opacity).cropped(to: target).composited(over: picture)
         }
         picture = pointerLayer(plan, at: time, over: picture, target: target, zoom: 1 / view.height, project: project)
 
@@ -202,6 +212,50 @@ public final class SceneRenderer: @unchecked Sendable {
         return image
     }
 
+    /// Drawn once, at twice its size so that a zoom does not blur it, and then only moved.
+    private func annotationLayer(_ item: Annotation, contentSize: CGSize, base: Double, project: (CGPoint) -> CGPoint) -> CIImage? {
+        let detail = 2.0
+        let shape = CGSize(width: base * contentSize.width / contentSize.height * detail, height: base * detail)
+        let scale = contentSize.height / base / detail
+        let key = "note-\(item.kind)-\(item.text)-\(item.color)-\(item.size)-\(item.from)-\(item.to)-\(Int(shape.width))x\(Int(shape.height))"
+        if item.kind == .text {
+            guard !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let image = cached(key, {
+                let layout = TextArt.layout(item.text, font: shape.height * 0.042 * item.size, color: item.color.readable, maximumWidth: shape.width * 0.7)
+                return draw(width: Int(layout.size.width), height: Int(layout.size.height)) { TextArt.draw(layout, background: item.color.cgColor, in: $0) }
+            }) else { return nil }
+            let center = project(item.from)
+            return image.transformed(by: CGAffineTransform(translationX: center.x, y: center.y).scaledBy(x: scale, y: scale)
+                .translatedBy(x: -image.extent.width / 2, y: -image.extent.height / 2))
+        }
+        let width = shape.height * 0.008 * item.size, room = width * 5
+        let left = min(item.from.x, item.to.x) * shape.width - room, top = min(item.from.y, item.to.y) * shape.height - room
+        let bounds = CGSize(width: abs(item.from.x - item.to.x) * shape.width + room * 2, height: abs(item.from.y - item.to.y) * shape.height + room * 2)
+        guard let image = cached(key, {
+            draw(width: Int(bounds.width), height: Int(bounds.height)) { context in
+                let points = [item.from, item.to].map { CGPoint(x: $0.x * shape.width - left, y: bounds.height - ($0.y * shape.height - top)) }
+                context.setShadow(offset: CGSize(width: 0, height: -width * 0.4), blur: width * 1.6, color: CGColor(gray: 0, alpha: 0.4))
+                StrokeArt.draw([.init(tool: item.kind == .arrow ? .arrow : .rectangle, color: item.color, width: width, points: points)], in: context, bounds: CGRect(origin: .zero, size: bounds))
+            }
+        }) else { return nil }
+        let corner = project(CGPoint(x: left / shape.width, y: (top + bounds.height) / shape.height))
+        return image.transformed(by: CGAffineTransform(translationX: corner.x, y: corner.y).scaledBy(x: scale, y: scale))
+    }
+
+    // MARK: Captions
+
+    private func captionLayer(_ text: String, style: CaptionSettings, size: CGSize) -> CIImage {
+        let short = min(size.width, size.height)
+        guard let image = cached("caption-\(text)-\(style.size)-\(size)", {
+            let layout = TextArt.layout(text, font: short * 0.04 * style.size, color: RGB(1, 1, 1), maximumWidth: size.width * 0.84)
+            return draw(width: Int(layout.size.width), height: Int(layout.size.height)) {
+                TextArt.draw(layout, background: CGColor(srgbRed: 0.06, green: 0.055, blue: 0.08, alpha: 0.8), in: $0)
+            }
+        }) else { return .empty() }
+        let gap = size.height * 0.045
+        return image.transformed(by: CGAffineTransform(translationX: ((size.width - image.extent.width) / 2).rounded(),
+                                                       y: (style.place == .bottom ? gap : size.height - gap - image.extent.height).rounded()))
+    }
+
     // MARK: Camera
 
     private func cameraLayer(_ camera: CIImage, state: ScenePlan.CameraState, mirrored: Bool, size: CGSize) -> CIImage {
@@ -228,10 +282,10 @@ public final class SceneRenderer: @unchecked Sendable {
 
     // MARK: Keys
 
-    private func keyBadge(_ text: String, opacity: Double, size: CGSize) -> CIImage {
+    private func keyBadge(_ text: String, opacity: Double, size: CGSize, raised: Double) -> CIImage {
         let height = (min(size.width, size.height) * 0.062).rounded()
         guard let image = cached("key-\(text)-\(Int(height))", { badge(text, height: height) }) else { return .empty() }
-        return image.transformed(by: CGAffineTransform(translationX: ((size.width - image.extent.width) / 2).rounded(), y: (size.height * 0.055).rounded()))
+        return image.transformed(by: CGAffineTransform(translationX: ((size.width - image.extent.width) / 2).rounded(), y: (size.height * 0.055 + raised).rounded()))
             .faded(opacity)
     }
 

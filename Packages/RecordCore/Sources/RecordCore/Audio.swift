@@ -150,11 +150,16 @@ public struct Waveform: Equatable, Sendable {
         return Waveform(peaks: peaks)
     }
 
+    /// Louder than this is someone speaking, and not the room.
+    var speechThreshold: Float {
+        guard !peaks.isEmpty else { return 1 }
+        return max(0.03, peaks.sorted()[peaks.count / 5] * 3)
+    }
+
     /// When someone is speaking: louder than the room, for long enough, with short breaths included.
     public var speech: [ClosedRange<Double>] {
         guard peaks.count > 10 else { return [] }
-        let floor = peaks.sorted()[peaks.count / 5]
-        let threshold = max(0.03, floor * 3)
+        let threshold = speechThreshold
         var ranges: [ClosedRange<Double>] = []
         var start: Int?
         for index in 0...peaks.count {

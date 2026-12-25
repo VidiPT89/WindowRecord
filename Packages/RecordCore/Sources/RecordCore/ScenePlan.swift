@@ -124,6 +124,20 @@ public final class ScenePlan: Sendable {
         return (key.keys, min(1, age / 0.08) * min(1, (Self.keyTime - age) / 0.25))
     }
 
+    func caption(at time: Double) -> String? {
+        let edits = project.edits
+        guard edits.captionStyle.visible else { return nil }
+        let text = edits.captions.last { time >= $0.start && time < $0.end }?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text?.isEmpty == false ? text : nil
+    }
+
+    func annotations(at time: Double) -> [(item: Annotation, opacity: Double)] {
+        project.edits.annotations.compactMap { item in
+            let opacity = item.opacity(at: time, isStill: project.kind == .image)
+            return opacity > 0.001 ? (item, opacity) : nil
+        }
+    }
+
     func drawings(at time: Double) -> [(stroke: Stroke, opacity: Double)] {
         guard project.edits.showsDrawings else { return [] }
         return events.drawings.compactMap { drawing in
