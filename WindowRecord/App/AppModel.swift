@@ -76,7 +76,14 @@ final class AppModel {
         switch AppEnvironment.initialScreen {
         case "library": section = .library
         case "editor": if let item = library.visible.first { edit(item) }
-        case "recording":
+        case "exports": library.visible.prefix(2).forEach(quickExport)
+        case "exportSheet":
+            if let item = library.visible.first { edit(item) }
+            editor?.isExporting = true
+        case "picker":
+            settings.values.mode = .window
+            isPicking = true
+        case "recording" where isDemo:
             settings.values.camera = true
             settings.values.microphone = true
             record()

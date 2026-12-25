@@ -71,7 +71,7 @@ enum Tokens {
         static let sheet: CGFloat = 520
         static let bar = CGSize(width: 520, height: 60)
         static let pill = CGSize(width: 116, height: 40)
-        static let menuPanel: CGFloat = 320
+        static let menuPanel: CGFloat = 384
         static let logo: CGFloat = 96
     }
 

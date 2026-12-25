@@ -99,7 +99,7 @@ struct ChoiceBar<Value: Hashable>: View {
                             Image(systemName: symbol).font(.system(size: isLarge ? 18 : 13, weight: .medium))
                         }
                         if !option.title.isEmpty {
-                            Text(option.title).font(isLarge ? Tokens.Typography.strong : Tokens.Typography.captionStrong).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(option.title).font(isLarge ? Tokens.Typography.strong : Tokens.Typography.captionStrong).lineLimit(1).minimumScaleFactor(0.65)
                         }
                     }
                     .foregroundStyle(isSelected ? Tokens.Palette.text : Tokens.Palette.secondary)
