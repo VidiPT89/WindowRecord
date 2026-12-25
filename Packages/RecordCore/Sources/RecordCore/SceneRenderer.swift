@@ -103,7 +103,7 @@ public final class SceneRenderer: @unchecked Sendable {
             guard let layer = annotationLayer(item, contentSize: CGSize(width: target.width / view.width, height: target.height / view.height), base: target.height, project: project) else { continue }
             picture = layer.faded(opacity).cropped(to: target).composited(over: picture)
         }
-        picture = pointerLayer(plan, at: time, over: picture, target: target, zoom: 1 / view.height, project: project)
+        picture = pointerLayer(plan, at: time, over: picture, target: target, zoom: plan.project.usedArea.height / view.height, project: project)
 
         let radius = plan.project.edits.look.cornerRadius * min(target.width, target.height)
         guard radius > 0.5 else { return picture.cropped(to: target) }
@@ -150,7 +150,7 @@ public final class SceneRenderer: @unchecked Sendable {
         guard opacity > 0.001, let pointer = plan.pointer else { return picture }
         var result = picture
         // Pixels in the video per point on the recorded screen, half way between staying the same size and growing with the zoom.
-        let pointScale = target.height / (plan.project.pixelHeight / plan.project.scale) * zoom.squareRoot()
+        let pointScale = target.height / (plan.project.pixelHeight * plan.project.usedArea.height / plan.project.scale) * zoom.squareRoot()
 
         let clicks = plan.clicks(at: time)
         if settings.clickEffect != .none {

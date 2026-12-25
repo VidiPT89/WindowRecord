@@ -120,6 +120,32 @@ extension MediaTests { @Suite(.serialized) struct RecordingTests {
         #expect(events.markers.count == 2 && abs(events.markers[1] - 2) < 0.001)
     }
 
+    @Test func mutingTheMicrophoneWritesSilenceAndKeepsThePlace() async throws {
+        let folder = TempFolder()
+        let package = try RecordingPackage.create(named: "Mute", in: folder.url)
+        var project = Sample.project(duration: 0, size: .zero)
+        project.kind = .audio
+        let writer = try RecordingWriter(package: package, project: project)
+        let tone = (0..<4800).map { Float(sin(Double($0) * 2 * .pi * 440 / 48_000)) * 0.5 }
+        for index in 0..<30 {
+            let time = 100 + Double(index) / 10
+            // Turned on again half way through a buffer: that one is still silent.
+            if index == 10 { writer.setMicrophoneMuted(true, at: time) }
+            if index == 20 { writer.setMicrophoneMuted(false, at: time + 0.05) }
+            writer.sound(.microphone, try #require(AudioSamples.make(tone, rate: 48_000, channels: 1, startFrame: Int((time * 48_000).rounded()))))
+        }
+        let done = try await writer.finish(at: 103)
+        #expect(abs(done.duration - 3) < 0.01)
+        let wave = try #require(await Waveform.load(package.url.appendingPathComponent("microphone.mov")))
+        func loudest(_ from: Double, _ to: Double) -> Float {
+            let count = Double(wave.peaks.count)
+            return wave.peaks[Int(from / 3 * count)..<Int(to / 3 * count)].max() ?? 0
+        }
+        #expect(loudest(0.2, 0.9) > 0.3)
+        #expect(loudest(1.05, 2.05) < 0.01)
+        #expect(loudest(2.2, 2.9) > 0.3)
+    }
+
     @Test func nothingRecordedIsAnError() async throws {
         let folder = TempFolder()
         let writer = try RecordingWriter(package: RecordingPackage.create(named: "Empty", in: folder.url), project: Sample.project(duration: 0, size: Sample.size))

@@ -51,6 +51,51 @@ struct SceneTests {
         #expect(near(pixels[600, 400], (0, 0, 255)))
     }
 
+    @Test func aCropUsesOnlyThatPart() throws {
+        var project = plain()
+        // Below the white band, a little on each side of the middle.
+        project.edits.canvas.crop = CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5)
+        #expect(project.edits.canvas.size(source: project.pixelSize) == CGSize(width: 800, height: 500))
+        let pixels = try render(project, screen: quarters)
+        #expect(near(pixels[200, 3], (0, 255, 0)) && near(pixels[390, 496], (0, 255, 0)))
+        #expect(near(pixels[410, 3], (0, 0, 255)) && near(pixels[796, 250], (0, 0, 255)))
+
+        // A zoom outside the crop stops at its edge, and one inside aims at the same place as before.
+        project.edits.zooms = [ZoomBlock(start: 0, end: 10, scale: 2, focus: CGPoint(x: 1, y: 0), followsPointer: false)]
+        let corner = ScenePlan(project: project, events: EventTrack()).viewport.viewport(at: 5)
+        #expect(abs(corner.maxX - 0.75) < 0.001 && abs(corner.minY - 0.25) < 0.001 && abs(corner.width - 0.25) < 0.001)
+        project.edits.zooms[0].focus = CGPoint(x: 0.5, y: 0.5)
+        let middle = ScenePlan(project: project, events: EventTrack()).viewport.viewport(at: 5)
+        #expect(abs(middle.midX - 0.5) < 0.001 && abs(middle.midY - 0.5) < 0.001)
+    }
+
+    @Test func aCropIsNeverTooSmallNorOutside() {
+        var canvas = CanvasSettings()
+        let source = CGSize(width: 640, height: 320)
+        #expect(canvas.area(source: source) == CanvasSettings.whole)
+        canvas.crop = CGRect(x: 0.99, y: -1, width: 0.001, height: 0.001)
+        let area = canvas.area(source: source)
+        #expect(area == CGRect(x: 0.9, y: 0, width: 0.1, height: 0.2))
+        #expect(canvas.size(source: source) == CGSize(width: 64, height: 64))
+        canvas.aspect = .wide
+        canvas.crop = CGRect(x: 0, y: 0, width: 0.5, height: 1)
+        #expect(canvas.size(source: source) == CGSize(width: 320, height: 180))
+    }
+
+    /// A cropped recording that follows the pointer still only shows what was left by the crop.
+    @Test func aCropAndAnotherFormat() {
+        var project = Sample.project()
+        project.edits.look = LookPreset.plain.look
+        project.edits.canvas.crop = CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
+        project.edits.canvas.aspect = .vertical
+        project.edits.canvas.framing = .follow
+        let plan = ScenePlan(project: project, events: Sample.events([], moves: [Sample.click(0, 0.1, 0.5), Sample.click(9, 0.2, 0.5)]))
+        let view = plan.viewport.viewport(at: 8), size = project.edits.canvas.size(source: project.pixelSize)
+        #expect(view.minX >= 0.4999 && view.maxX <= 1.0001)
+        // What is seen has the shape of the video, so nothing is stretched.
+        #expect(abs((view.width * 1600) / (view.height * 1000) - size.width / size.height) < 0.01)
+    }
+
     @Test func zoomShowsTheFocus() throws {
         var project = plain()
         project.edits.zooms = [ZoomBlock(start: 0, end: 10, scale: 4, focus: CGPoint(x: 0.9, y: 0.9), followsPointer: false)]

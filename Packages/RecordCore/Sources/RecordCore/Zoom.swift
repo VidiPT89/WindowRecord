@@ -78,13 +78,18 @@ public enum AutoZoom {
 public struct ViewportPath: Sendable {
     static let rate = 60.0
     private let base: CGSize
+    private let area: CGRect
     private let blocks: [ZoomBlock]
     private let focuses: [CGPoint]
 
-    /// - Parameter base: the visible part without any zoom, 0...1 of the content.
-    init(blocks: [ZoomBlock], base: CGSize, duration: Double, pointer: PointerPath?) {
+    /// - Parameters:
+    ///   - base: the visible part without any zoom, 0...1 of the area.
+    ///   - area: the part of the content that is used. Everything here is worked out inside it.
+    init(blocks: [ZoomBlock], base: CGSize, area: CGRect = CanvasSettings.whole, duration: Double, pointer: PointerPath?) {
         let blocks = blocks.filter { $0.end > $0.start }.sorted { $0.start < $1.start }
         self.base = base
+        self.area = area
+        func inside(_ point: CGPoint) -> CGPoint { CGPoint(x: (point.x - area.minX) / area.width, y: (point.y - area.minY) / area.height) }
         self.blocks = blocks
 
         let framesPointer = base.width < 0.999 || base.height < 0.999
@@ -95,7 +100,7 @@ public struct ViewportPath: Sendable {
         let count = Int(duration * Self.rate) + 2
         var path = [CGPoint]()
         path.reserveCapacity(count)
-        var focus = framesPointer ? (pointer?.position(at: 0) ?? CGPoint(x: 0.5, y: 0.5)) : CGPoint(x: 0.5, y: 0.5)
+        var focus = framesPointer ? (pointer.map { inside($0.position(at: 0)) } ?? CGPoint(x: 0.5, y: 0.5)) : CGPoint(x: 0.5, y: 0.5)
         var target = focus
         var velocity = CGPoint.zero
         var current: UUID?
@@ -110,18 +115,18 @@ public struct ViewportPath: Sendable {
             let half = CGPoint(x: base.width / scale / 2, y: base.height / scale / 2)
 
             if let block, block.id != current {
-                target = block.focus
+                target = inside(block.focus)
                 // From the full picture the view opens straight at its focus. Otherwise it travels there.
                 let connected = index > 0 && block.start - blocks[index - 1].end < Self.joinGap
                 if !framesPointer, !connected { focus = target; velocity = .zero }
             }
             current = block?.id
-            if block?.followsPointer ?? framesPointer, let position = pointer?.position(at: time) {
+            if block?.followsPointer ?? framesPointer, let position = pointer.map({ inside($0.position(at: time)) }) {
                 let reach = CGPoint(x: half.x * ZoomDefaults.comfort, y: half.y * ZoomDefaults.comfort)
                 target.x = clamp(target.x, position.x - reach.x, position.x + reach.x)
                 target.y = clamp(target.y, position.y - reach.y, position.y + reach.y)
             } else if let block {
-                target = block.focus
+                target = inside(block.focus)
             }
             target = Self.keepInside(target, half: half)
             // A critically damped spring: it arrives without overshooting.
@@ -170,6 +175,7 @@ public struct ViewportPath: Sendable {
         let zoom = scale(at: time)
         let half = CGPoint(x: base.width / zoom / 2, y: base.height / zoom / 2)
         let center = Self.keepInside(focus, half: half)
-        return CGRect(x: center.x - half.x, y: center.y - half.y, width: half.x * 2, height: half.y * 2)
+        return CGRect(x: area.minX + (center.x - half.x) * area.width, y: area.minY + (center.y - half.y) * area.height,
+                      width: half.x * 2 * area.width, height: half.y * 2 * area.height)
     }
 }

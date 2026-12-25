@@ -28,7 +28,7 @@ public final class ScenePlan: Sendable {
         } else {
             pointer = PointerPath(events: events, duration: project.duration, smoothing: smoothing)
         }
-        viewport = ViewportPath(blocks: project.edits.zooms, base: Self.baseViewport(project),
+        viewport = ViewportPath(blocks: project.edits.zooms, base: Self.baseViewport(project), area: project.usedArea,
                                 duration: project.duration, pointer: pointer)
     }
 
@@ -38,7 +38,7 @@ public final class ScenePlan: Sendable {
         let inset = edits.look.padding * min(size.width, size.height)
         let area = CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset)
         guard edits.canvas.framing == .fit || edits.canvas.aspect == .original else { return area }
-        return area.fitting(aspect: project.pixelWidth / max(1, project.pixelHeight))
+        return area.fitting(aspect: project.usedAspect)
     }
 
     private static func baseViewport(_ project: Project) -> CGSize {
@@ -48,7 +48,7 @@ public final class ScenePlan: Sendable {
         let wide = ratio >= 1
         // The same padding on every side changes the shape of what is left.
         let width = wide ? ratio - inset : ratio - inset * ratio, height = wide ? 1 - inset : 1 - inset * ratio
-        let target = width / height, source = project.pixelWidth / project.pixelHeight
+        let target = width / height, source = project.usedAspect
         return source > target ? CGSize(width: target / source, height: 1) : CGSize(width: 1, height: source / target)
     }
 

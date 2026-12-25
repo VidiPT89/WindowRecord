@@ -95,7 +95,7 @@ public enum LookPreset: String, CaseIterable, Codable, Sendable {
     }
 }
 
-public struct CanvasSettings: Codable, Hashable, Sendable {
+public struct CanvasSettings: Codable, Equatable, Sendable {
     public enum Aspect: String, Codable, Sendable, CaseIterable {
         case original, wide, vertical, square, classic
 
@@ -119,11 +119,32 @@ public struct CanvasSettings: Codable, Hashable, Sendable {
 
     public var aspect: Aspect = .original
     public var framing: Framing = .fit
+    /// The part of the recording that is used, 0...1 from the top left. Nil for all of it.
+    public var crop: CGRect?
 
     public init() {}
 
-    /// The size of the video at full resolution: the longer side of the source is kept.
+    public static let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
+    /// The smallest side left by a crop, in pixels. Encoders refuse much less.
+    static let smallestSide = 64.0
+
+    /// The smallest crop of a picture, 0...1.
+    public static func smallest(source: CGSize) -> CGSize {
+        CGSize(width: min(1, smallestSide / max(1, source.width)), height: min(1, smallestSide / max(1, source.height)))
+    }
+
+    /// The crop, always inside the picture and never too small.
+    public func area(source: CGSize) -> CGRect {
+        guard let crop, source.width > 0, source.height > 0 else { return Self.whole }
+        let smallest = Self.smallest(source: source)
+        let width = clamp(crop.width, smallest.width, 1), height = clamp(crop.height, smallest.height, 1)
+        return CGRect(x: clamp(crop.minX, 0, 1 - width), y: clamp(crop.minY, 0, 1 - height), width: width, height: height)
+    }
+
+    /// The size of the video at full resolution: the longer side of what is used from the source is kept.
     public func size(source: CGSize) -> CGSize {
+        let area = area(source: source)
+        let source = CGSize(width: source.width * area.width, height: source.height * area.height)
         guard let ratio = aspect.ratio else {
             return CGSize(width: ScreenCoordinates.even(source.width), height: ScreenCoordinates.even(source.height))
         }
@@ -268,6 +289,10 @@ public struct Project: Codable, Equatable, Sendable, Identifiable {
     public init() {}
 
     public var pixelSize: CGSize { CGSize(width: pixelWidth, height: pixelHeight) }
+    /// The part of the picture that is used, 0...1 from the top left.
+    public var usedArea: CGRect { edits.canvas.area(source: pixelSize) }
+    /// Width over height of the part that is used.
+    var usedAspect: Double { pixelWidth * usedArea.width / max(1, pixelHeight * usedArea.height) }
     public var hasPicture: Bool { media.screen != nil }
 
     /// Reads a project, filling whatever an older version did not have with its default.

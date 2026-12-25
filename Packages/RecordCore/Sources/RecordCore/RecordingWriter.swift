@@ -48,6 +48,8 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
     private var clock = RecordingClock()
     private var status = RecordingStatus()
     private var pendingFrames = 0
+    /// Host clock seconds between which the microphone is written as silence. The end is open while it is muted.
+    private var muted: ClosedRange<Double>?
 
     private var screen: PictureFile?
     private var camera: PictureFile?
@@ -137,7 +139,10 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
     public func sound(_ track: SoundTrack, _ buffer: CMSampleBuffer) {
         let host = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
         guard let (samples, rate, channels) = AudioSamples.read(buffer) else { return }
-        let level = AudioSamples.level(samples)
+        // Silence instead of nothing, so that the voice after it stays in its place.
+        let isMuted = track == .microphone && lock.withLock { muted?.contains(host) == true }
+        let heard = isMuted ? [Float](repeating: 0, count: samples.count) : samples
+        let level = AudioSamples.level(heard)
         queue.async { [self] in
             guard !isClosed else { return }
             if track == .microphone { lock.withLock { status.microphoneLevel = level } }
@@ -151,7 +156,7 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
                 try? package.save(project)
             }
             // Interfaces with many inputs: the first two are kept.
-            let kept = channels <= 2 ? samples : (0..<(samples.count / channels)).flatMap { [samples[$0 * channels], samples[$0 * channels + 1]] }
+            let kept = channels <= 2 ? heard : (0..<(heard.count / channels)).flatMap { [heard[$0 * channels], heard[$0 * channels + 1]] }
             file?.append(kept, rate: rate, at: time)
             beat(time)
         }
@@ -191,6 +196,13 @@ public final class RecordingWriter: CaptureSink, @unchecked Sendable {
     public func resume(at host: Double) {
         lock.withLock { clock.resume(at: host) }
         queue.async { [self] in if !isClosed, let time = mediaTime(at: host) { writeHeld(at: time) } }
+    }
+
+    /// Nothing said while it is muted reaches the disk, not even what was still on its way when it was turned on again.
+    public func setMicrophoneMuted(_ isMuted: Bool, at host: Double) {
+        lock.withLock {
+            if isMuted { muted = 0...(.infinity) } else if let start = muted?.lowerBound { muted = start...max(start, host) }
+        }
     }
 
     /// Closes every file and returns the finished project.
