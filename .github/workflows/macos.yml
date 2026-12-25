@@ -35,7 +35,9 @@ jobs:
           xcodebuild -project WindowRecord.xcodeproj -scheme WindowRecord \
             -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 
+      # The virtual graphics card of the Intel machine cannot open any app that draws a SwiftUI canvas.
       - name: Test the app
+        if: matrix.os != 'macos-15-intel'
         timeout-minutes: 6
         run: |
           xcodebuild -project WindowRecord.xcodeproj -scheme WindowRecord \
