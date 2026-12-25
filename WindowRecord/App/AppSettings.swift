@@ -74,6 +74,8 @@ struct Preferences: Codable, Equatable {
     var cursor = CursorSettings()
     var autoZoom = true
     var zoomScale = ZoomDefaults.scale
+    /// Spoken in the recordings, for captions. The language of the app until another is chosen.
+    var captionLanguage: String?
     var recordsKeys = false
     var hotKeys: [String: HotKey] = [:]
 

@@ -80,6 +80,12 @@ final class AppModel {
         case "exportSheet":
             if let item = library.visible.first { edit(item) }
             editor?.isExporting = true
+        case "pauses":
+            if let item = library.visible.first { edit(item) }
+            while let editor, editor.microphoneWave == nil { try? await Task.sleep(for: .milliseconds(100)) }
+            editor?.addAnnotation(.text)
+            editor?.addAnnotation(.arrow)
+            editor?.findSilences(minimum: 0.8, keepsClicks: false)
         case "picker":
             settings.values.mode = .window
             isPicking = true
@@ -130,6 +136,7 @@ final class AppModel {
             for (index, sample) in samples.enumerated() where !small || index == 0 {
                 var edits = Edits()
                 edits.look = sample.2.look
+                if index == 0 { edits.captions = EditorModel.demoCaptions(duration: small ? 6 : DemoScene.duration, poster: true) }
                 group.addTask {
                     guard let made = try? await DemoSource.make(sample.0, name: sample.1, in: folder, size: small ? CGSize(width: 960, height: 600) : DemoSource.pixelSize,
                                                                 duration: small ? 6 : DemoScene.duration, frameRate: small ? 15 : 30, edits: edits) else { return nil }

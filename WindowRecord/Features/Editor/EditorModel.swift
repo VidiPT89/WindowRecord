@@ -7,7 +7,7 @@ import RecordCore
 /// One recording open for editing. Times on the timeline are always times of the recording, cut or not.
 @MainActor @Observable
 final class EditorModel {
-    enum Selection: Hashable { case segment(UUID), zoom(UUID), camera(UUID), redaction(UUID) }
+    enum Selection: Hashable { case segment(UUID), zoom(UUID), camera(UUID), redaction(UUID), caption(UUID), annotation(UUID) }
 
     let package: RecordingPackage
     private(set) var project: Project
@@ -20,11 +20,15 @@ final class EditorModel {
     private(set) var still: CGImage?
     private(set) var isReady = false
     private(set) var isPlaying = false
-    private(set) var problem: String?
+    var problem: String?
     /// Seconds of the recording.
     private(set) var playhead = 0.0
     var selection: Selection?
     var isExporting = false
+    /// Pauses waiting for a decision. Nil when nobody is looking for them.
+    var silences: [SilenceCut]?
+    var voiceWork: VoiceWork?
+    @ObservationIgnored var voiceTask: Task<Void, Never>?
     var onSave: () -> Void = {}
 
     @ObservationIgnored let player = AVPlayer()
@@ -98,6 +102,9 @@ final class EditorModel {
         if edits.audio.ducking, systemWave != nil, microphoneWave?.speech.isEmpty == false { rebuild() }
     }
 
+    /// A new file is in the package.
+    func reopenMedia() async { media = await RecordingMedia.open(project, in: package.url) }
+
     private func wave(_ name: String?) async -> Waveform? {
         guard let name else { return nil }
         let url = package.url.appendingPathComponent(name)
@@ -115,6 +122,7 @@ final class EditorModel {
 
     func close() {
         pause()
+        cancelVoiceWork()
         saveNow()
         rebuilding?.cancel()
         fading?.cancel()
@@ -182,6 +190,8 @@ final class EditorModel {
         case .zoom(let id): if !edits.zooms.contains(where: { $0.id == id }) { selection = nil }
         case .camera(let id): if !edits.cameraBlocks.contains(where: { $0.id == id }) { selection = nil }
         case .redaction(let id): if !edits.redactions.contains(where: { $0.id == id }) { selection = nil }
+        case .caption(let id): if !edits.captions.contains(where: { $0.id == id }) { selection = nil }
+        case .annotation(let id): if !edits.annotations.contains(where: { $0.id == id }) { selection = nil }
         case nil: break
         }
     }
@@ -358,7 +368,7 @@ final class EditorModel {
     }
 
     /// The free space around a time where a new block fits.
-    private func room(around time: Double, wanted: Double, taken: [(Double, Double)]) -> (Double, Double)? {
+    func room(around time: Double, wanted: Double, taken: [(Double, Double)]) -> (Double, Double)? {
         guard !taken.contains(where: { time >= $0.0 && time < $0.1 }) else { return nil }
         let start = max(0, taken.map(\.1).filter { $0 <= time }.max() ?? 0), end = min(duration, taken.map(\.0).filter { $0 > time }.min() ?? duration)
         let length = min(wanted, end - start)
@@ -376,6 +386,8 @@ final class EditorModel {
             case .zoom(let id): edits.zooms.removeAll { $0.id == id }
             case .camera(let id): edits.cameraBlocks.removeAll { $0.id == id }
             case .redaction(let id): edits.redactions.removeAll { $0.id == id }
+            case .caption(let id): edits.captions.removeAll { $0.id == id }
+            case .annotation(let id): edits.annotations.removeAll { $0.id == id }
             }
         }
     }

@@ -35,6 +35,23 @@
         }
       }
     },
+    "%1$lld pauses, %2$@ less": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld pauses, %2$@ less"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld pausas, menos %2$@"
+          }
+        }
+      }
+    },
     "%@ across, %@ down": {
       "extractionState": "manual",
       "localizations": {
@@ -235,6 +252,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld zooms"
+          }
+        }
+      }
+    },
+    "1 pause, %@ less": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 pause, %@ less"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 pausa, menos %@"
           }
         }
       }
@@ -460,6 +494,23 @@
         }
       }
     },
+    "Above": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em cima"
+          }
+        }
+      }
+    },
     "Actions": {
       "extractionState": "manual",
       "localizations": {
@@ -473,6 +524,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ações"
+          }
+        }
+      }
+    },
+    "Add a caption here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a caption here"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar uma legenda aqui"
           }
         }
       }
@@ -698,6 +766,23 @@
         }
       }
     },
+    "Also save the captions as a subtitle file (.srt)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also save the captions as a subtitle file (.srt)"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar também as legendas num ficheiro (.srt)"
+          }
+        }
+      }
+    },
     "An export is in progress": {
       "extractionState": "manual",
       "localizations": {
@@ -728,6 +813,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uma imagem de %lld × %lld pixels, tal como aparece no editor."
+          }
+        }
+      }
+    },
+    "And it is ready to publish.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And it is ready to publish."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E está pronto a publicar."
           }
         }
       }
@@ -902,6 +1004,23 @@
         }
       }
     },
+    "Automatic captions need macOS 26 or later. On this Mac, captions can be written by hand.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic captions need macOS 26 or later. On this Mac, captions can be written by hand."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As legendas automáticas precisam do macOS 26 ou posterior. Neste Mac, as legendas podem ser escritas à mão."
+          }
+        }
+      }
+    },
     "Back 5 seconds (J)": {
       "extractionState": "manual",
       "localizations": {
@@ -932,6 +1051,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fundo"
+          }
+        }
+      }
+    },
+    "Below": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em baixo"
           }
         }
       }
@@ -1170,6 +1306,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelado"
+          }
+        }
+      }
+    },
+    "Caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legenda"
+          }
+        }
+      }
+    },
+    "Captions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captions"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legendas"
           }
         }
       }
@@ -1442,6 +1612,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Círculo"
+          }
+        }
+      }
+    },
+    "Clean the voice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean the voice"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar a voz"
+          }
+        }
+      }
+    },
+    "Cleaning the voice…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleaning the voice…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A limpar a voz…"
           }
         }
       }
@@ -1833,6 +2037,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cursor e zoom"
+          }
+        }
+      }
+    },
+    "Cut them": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut them"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cortar"
+          }
+        }
+      }
+    },
+    "Cut this pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut this pause"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cortar esta pausa"
           }
         }
       }
@@ -2687,6 +2925,40 @@
         }
       }
     },
+    "Find pauses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find pauses"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrar pausas"
+          }
+        }
+      }
+    },
+    "Finds where nobody speaks. You choose what is cut, and it can always come back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finds where nobody speaks. You choose what is cut, and it can always come back."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontra onde ninguém fala. Escolhe o que é cortado, e pode sempre voltar atrás."
+          }
+        }
+      }
+    },
     "Finish": {
       "extractionState": "manual",
       "localizations": {
@@ -2751,6 +3023,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminar gravação"
+          }
+        }
+      }
+    },
+    "Finishes the recording in progress and saves it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finishes the recording in progress and saves it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina a gravação em curso e guarda-a."
           }
         }
       }
@@ -2853,6 +3142,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avançar 5 segundos (L)"
+          }
+        }
+      }
+    },
+    "Frame": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moldura"
           }
         }
       }
@@ -2989,6 +3295,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voltar"
+          }
+        }
+      }
+    },
+    "Go to this caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to this caption"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir para esta legenda"
           }
         }
       }
@@ -3299,6 +3622,23 @@
         }
       }
     },
+    "In your recordings, what you say appears here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your recordings, what you say appears here."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nas suas gravações, o que disser aparece aqui."
+          }
+        }
+      }
+    },
     "Include every app": {
       "extractionState": "manual",
       "localizations": {
@@ -3401,6 +3741,40 @@
         }
       }
     },
+    "Keep the moments with clicks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the moments with clicks"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manter os momentos com cliques"
+          }
+        }
+      }
+    },
+    "Keep this pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep this pause"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manter esta pausa"
+          }
+        }
+      }
+    },
     "Lagoon": {
       "extractionState": "manual",
       "localizations": {
@@ -3431,6 +3805,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Idioma"
+          }
+        }
+      }
+    },
+    "Language spoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language spoken"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma falado"
           }
         }
       }
@@ -3588,6 +3979,23 @@
         }
       }
     },
+    "Listening to the recording…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening to the recording…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ouvir a gravação…"
+          }
+        }
+      }
+    },
     "Little free space: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3690,6 +4098,23 @@
         }
       }
     },
+    "Made on this Mac. The sound is not sent anywhere.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made on this Mac. The sound is not sent anywhere."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feitas neste Mac. O som não é enviado para lado nenhum."
+          }
+        }
+      }
+    },
     "Magnification": {
       "extractionState": "manual",
       "localizations": {
@@ -3703,6 +4128,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ampliação"
+          }
+        }
+      }
+    },
+    "Make captions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make captions"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Criar legendas"
           }
         }
       }
@@ -3911,6 +4353,23 @@
         }
       }
     },
+    "New caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New caption"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legenda nova"
+          }
+        }
+      }
+    },
     "Newest first": {
       "extractionState": "manual",
       "localizations": {
@@ -3992,6 +4451,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma gravação corresponde à pesquisa e aos filtros."
+          }
+        }
+      }
+    },
+    "No speech was found in this recording.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No speech was found in this recording."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi encontrada fala nesta gravação."
           }
         }
       }
@@ -4145,6 +4621,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ligado"
+          }
+        }
+      }
+    },
+    "One click changes its colour.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One click changes its colour."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um clique muda-lhe a cor."
           }
         }
       }
@@ -4468,6 +4961,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausar ou retomar"
+          }
+        }
+      }
+    },
+    "Pauses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausas"
+          }
+        }
+      }
+    },
+    "Pauses the recording in progress, or carries on with it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses the recording in progress, or carries on with it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa a gravação em curso, ou continua-a."
           }
         }
       }
@@ -4999,6 +5526,23 @@
         }
       }
     },
+    "Remove every caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove every caption"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover todas as legendas"
+          }
+        }
+      }
+    },
     "Remove every zoom": {
       "extractionState": "manual",
       "localizations": {
@@ -5046,6 +5590,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remover da lista"
+          }
+        }
+      }
+    },
+    "Remove it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove it"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover"
+          }
+        }
+      }
+    },
+    "Remove this caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this caption"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover esta legenda"
           }
         }
       }
@@ -5203,6 +5781,40 @@
         }
       }
     },
+    "Replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir"
+          }
+        }
+      }
+    },
+    "Replace the captions?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace the captions?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir as legendas?"
+          }
+        }
+      }
+    },
     "Resolution": {
       "extractionState": "manual",
       "localizations": {
@@ -5335,6 +5947,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar PNG"
+          }
+        }
+      }
+    },
+    "Save as a subtitle file…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as a subtitle file…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar como ficheiro de legendas…"
           }
         }
       }
@@ -5611,6 +6240,23 @@
         }
       }
     },
+    "Shortest pause to cut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortest pause to cut"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa mais curta a cortar"
+          }
+        }
+      }
+    },
     "Show everything": {
       "extractionState": "manual",
       "localizations": {
@@ -5709,6 +6355,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar a biblioteca"
+          }
+        }
+      }
+    },
+    "Show them on the video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show them on the video"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar no vídeo"
           }
         }
       }
@@ -6121,6 +6784,23 @@
         }
       }
     },
+    "Starts recording with the sources chosen in WindowRecord.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts recording with the sources chosen in WindowRecord."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começa a gravar com as fontes escolhidas no WindowRecord."
+          }
+        }
+      }
+    },
     "Step %lld of 3": {
       "extractionState": "manual",
       "localizations": {
@@ -6359,6 +7039,23 @@
         }
       }
     },
+    "Takes out the noise of the room. The recorded sound is kept.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes out the noise of the room. The recorded sound is kept."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tira o ruído da sala. O som gravado mantém-se."
+          }
+        }
+      }
+    },
     "Tell me when it ends": {
       "extractionState": "manual",
       "localizations": {
@@ -6393,6 +7090,40 @@
         }
       }
     },
+    "Text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto"
+          }
+        }
+      }
+    },
+    "Text and arrows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and arrows"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto e setas"
+          }
+        }
+      }
+    },
     "The camera and the microphone are only on during the test.": {
       "extractionState": "manual",
       "localizations": {
@@ -6423,6 +7154,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "A câmara não está autorizada. Ligue-a nas Definições do Sistema."
+          }
+        }
+      }
+    },
+    "The captions could not be made: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The captions could not be made: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível criar as legendas: %@"
           }
         }
       }
@@ -6512,6 +7260,23 @@
         }
       }
     },
+    "The first time, macOS downloads this language from Apple. Your recording stays on this Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first time, macOS downloads this language from Apple. Your recording stays on this Mac."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na primeira vez, o macOS descarrega este idioma da Apple. A sua gravação fica neste Mac."
+          }
+        }
+      }
+    },
     "The image is on the clipboard": {
       "extractionState": "manual",
       "localizations": {
@@ -6542,6 +7307,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "O microfone está sem sinal"
+          }
+        }
+      }
+    },
+    "The ones that are there now give way to new ones. You can undo it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ones that are there now give way to new ones. You can undo it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As que existem dão lugar às novas. Pode anular."
           }
         }
       }
@@ -6648,6 +7430,23 @@
         }
       }
     },
+    "The voice could not be cleaned: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The voice could not be cleaned: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível limpar a voz: %@"
+          }
+        }
+      }
+    },
     "There are no clicks in this recording, so zooms are added by hand.": {
       "extractionState": "manual",
       "localizations": {
@@ -6661,6 +7460,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta gravação não tem cliques, por isso os zooms são adicionados à mão."
+          }
+        }
+      }
+    },
+    "There are no pauses this long.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no pauses this long."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há pausas tão longas."
           }
         }
       }
@@ -6716,6 +7532,40 @@
         }
       }
     },
+    "They are marked on the timeline. Click one there to keep it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They are marked on the timeline. Click one there to keep it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estão marcadas na linha de tempo. Clique numa para a manter."
+          }
+        }
+      }
+    },
+    "They belong to the picture, and move with it during a zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They belong to the picture, and move with it during a zoom."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pertencem à imagem e acompanham-na durante um zoom."
+          }
+        }
+      }
+    },
     "They work in any app. Each one needs ⌘ or ⌃. Escape cancels.": {
       "extractionState": "manual",
       "localizations": {
@@ -6750,6 +7600,23 @@
         }
       }
     },
+    "This is a sample caption.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a sample caption."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é uma legenda de exemplo."
+          }
+        }
+      }
+    },
     "This is larger than what was recorded. The file grows and the picture does not get sharper.": {
       "extractionState": "manual",
       "localizations": {
@@ -6767,6 +7634,40 @@
         }
       }
     },
+    "This is the poster for the summer sessions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the poster for the summer sessions."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este é o cartaz das sessões de verão."
+          }
+        }
+      }
+    },
+    "This language cannot be turned into captions on this Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This language cannot be turned into captions on this Mac."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível criar legendas neste idioma neste Mac."
+          }
+        }
+      }
+    },
     "This piece is not in the video. Nothing was deleted from the recording.": {
       "extractionState": "manual",
       "localizations": {
@@ -6780,6 +7681,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este troço não está no vídeo. Nada foi eliminado da gravação."
+          }
+        }
+      }
+    },
+    "This recording has no sound. Captions can be written by hand.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording has no sound. Captions can be written by hand."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta gravação não tem som. As legendas podem ser escritas à mão."
           }
         }
       }
@@ -7430,6 +8348,23 @@
         }
       }
     },
+    "You can change every word.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change every word."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pode mudar todas as palavras."
+          }
+        }
+      }
+    },
     "Your recordings will be here": {
       "extractionState": "manual",
       "localizations": {
@@ -7613,6 +8548,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "O macOS ainda não autorizou a Monitorização de Entrada."
+          }
+        }
+      }
+    },
+    "macOS is downloading the language…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is downloading the language…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS está a descarregar o idioma…"
           }
         }
       }

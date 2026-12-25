@@ -108,6 +108,7 @@ private struct StageOverlay: View {
     @State private var held: StageMap?
     @State private var start: CGRect?
     @State private var cameraStart: CGPoint?
+    @State private var itemStart: Annotation?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -116,6 +117,7 @@ private struct StageOverlay: View {
                 switch editor.selection {
                 case .zoom(let id): if let block = editor.edits.zooms.first(where: { $0.id == id }) { aim(block) }
                 case .redaction(let id): if let block = editor.edits.redactions.first(where: { $0.id == id }) { cover(block) }
+                case .annotation(let id): if let item = editor.edits.annotations.first(where: { $0.id == id }) { annotation(item) }
                 default: if showsCameraHandle { cameraHandle }
                 }
             }
@@ -204,6 +206,42 @@ private struct StageOverlay: View {
                         update(new)
                     }.onEnded { _ in start = nil })
                     .accessibilityHidden(true)
+            }
+        }
+    }
+
+    // MARK: Text, arrows and frames
+
+    private func annotation(_ item: Annotation) -> some View {
+        let map = StageMap(editor, size: size), from = map.stage(item.from), to = map.stage(item.to)
+        func drag(_ value: DragGesture.Value, movesFrom: Bool, movesTo: Bool) {
+            let first = itemStart ?? item
+            itemStart = first
+            var by = CGSize(width: value.translation.width / map.frame.width * map.viewport.width, height: value.translation.height / map.frame.height * map.viewport.height)
+            // Both ends stop together at the edge, so the shape does not change.
+            let points = (movesFrom ? [first.from] : []) + (movesTo ? [first.to] : [])
+            by.width = min(max(by.width, -(points.map(\.x).min() ?? 0)), 1 - (points.map(\.x).max() ?? 0))
+            by.height = min(max(by.height, -(points.map(\.y).min() ?? 0)), 1 - (points.map(\.y).max() ?? 0))
+            editor.change("place\(item.id)") { edits in
+                guard let index = edits.annotations.firstIndex(where: { $0.id == item.id }) else { return }
+                if movesFrom { edits.annotations[index].from = CGPoint(x: first.from.x + by.width, y: first.from.y + by.height) }
+                if movesTo { edits.annotations[index].to = CGPoint(x: first.to.x + by.width, y: first.to.y + by.height) }
+            }
+        }
+        let isText = item.kind == .text
+        let box = isText ? CGRect(x: from.x - 90, y: from.y - 24, width: 180, height: 48)
+            : CGRect(x: min(from.x, to.x), y: min(from.y, to.y), width: abs(from.x - to.x), height: abs(from.y - to.y)).insetBy(dx: -10, dy: -10)
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 6).strokeBorder(Tokens.Palette.nightLens, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])).background(Color.white.opacity(0.001))
+                .frame(width: box.width, height: box.height).position(x: box.midX, y: box.midY)
+                .gesture(DragGesture(minimumDistance: 1).onChanged { drag($0, movesFrom: true, movesTo: true) }.onEnded { _ in itemStart = nil })
+                .accessibilityLabel(item.kind.title)
+            if !isText {
+                ForEach([true, false], id: \.self) { isFrom in
+                    Circle().fill(.white).frame(width: 13, height: 13).shadow(radius: 2).position(isFrom ? from : to)
+                        .gesture(DragGesture(minimumDistance: 1).onChanged { drag($0, movesFrom: isFrom, movesTo: !isFrom) }.onEnded { _ in itemStart = nil })
+                        .accessibilityHidden(true)
+                }
             }
         }
     }

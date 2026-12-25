@@ -10,6 +10,7 @@ struct ExportSheet: View {
     @State private var settings = AppSettings.shared.values.export
     @State private var preset: ExportPreset?
     @State private var error: String?
+    @State private var savesCaptions = false
 
     /// The vertical preset changes the shape only for this export.
     private var project: Project { (preset ?? .share).apply(to: editor.project) }
@@ -62,6 +63,9 @@ struct ExportSheet: View {
             settings = new
             if preset != .vertical || new.format == .gif || new.format == .m4a { preset = ExportPreset.allCases.first { $0 != .vertical && $0.settings == new } }
         }, formats: formats)
+        if !project.edits.captions.isEmpty {
+            Toggle(L("Also save the captions as a subtitle file (.srt)"), isOn: $savesCaptions).font(Tokens.Typography.body).accessibilityIdentifier("savesCaptions")
+        }
         if settings.enlarges(project) {
             Label(L("This is larger than what was recorded. The file grows and the picture does not get sharper."), systemImage: "exclamationmark.triangle.fill")
                 .font(Tokens.Typography.caption).foregroundStyle(Tokens.Palette.amber).fixedSize(horizontal: false, vertical: true)
@@ -84,7 +88,7 @@ struct ExportSheet: View {
         editor.saveNow()
         do {
             if settings.format == .gif, project.edits.timeline.outputDuration > ExportSettings.gifLimit { throw RecordError.gifTooLong }
-            try model.exports.add(project, package: editor.package, settings: settings)
+            try model.exports.add(project, package: editor.package, settings: settings, savesCaptions: savesCaptions && !project.edits.captions.isEmpty)
             dismiss()
             model.closeEditor()
             model.section = .exports

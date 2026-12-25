@@ -3,27 +3,30 @@ import SwiftUI
 
 struct Inspector: View {
     let editor: EditorModel
-    @State private var tab = Tab.style
+    @State private var tab = AppEnvironment.initialInspectorTab.flatMap(Tab.init(rawValue:)) ?? .style
 
     private enum Tab: String, CaseIterable {
-        case style, zoom, cursor, camera, sound, cover
+        case style, zoom, cursor, camera, captions, sound, notes, cover
         @MainActor var title: String {
             switch self {
             case .style: L("Style")
             case .zoom: L("Zoom")
             case .cursor: L("Cursor")
             case .camera: L("Camera")
+            case .captions: L("Captions")
             case .sound: L("Sound")
+            case .notes: L("Text")
             case .cover: L("Hide")
             }
         }
-        var symbol: String { [.style: "paintpalette.fill", .zoom: "plus.magnifyingglass", .cursor: "cursorarrow", .camera: "video.fill", .sound: "speaker.wave.2.fill", .cover: "eye.slash.fill"][self]! }
+        var symbol: String { [.style: "paintpalette.fill", .zoom: "plus.magnifyingglass", .cursor: "cursorarrow", .camera: "video.fill", .captions: "captions.bubble.fill", .sound: "speaker.wave.2.fill", .notes: "textformat", .cover: "eye.slash.fill"][self]! }
     }
 
     private var tabs: [Tab] {
         Tab.allCases.filter { tab in
             switch tab {
-            case .style, .cover: editor.hasPicture
+            case .style, .cover, .notes: editor.hasPicture
+            case .captions: !editor.isStill
             case .zoom: editor.hasPicture && !editor.isStill
             case .cursor: editor.hasPointer || !editor.events.keys.isEmpty || !editor.events.drawings.isEmpty
             case .camera: editor.project.media.camera != nil
@@ -34,7 +37,7 @@ struct Inspector: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Tokens.Space.xxs) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.xxs), count: tabs.count > 6 ? (tabs.count + 1) / 2 : max(1, tabs.count)), spacing: Tokens.Space.xxs) {
                 ForEach(tabs, id: \.self) { item in
                     Button { tab = item } label: {
                         VStack(spacing: 3) {
@@ -62,7 +65,9 @@ struct Inspector: View {
                     case .zoom: ZoomPanel(editor: editor)
                     case .cursor: CursorPanel(editor: editor)
                     case .camera: CameraPanel(editor: editor)
+                    case .captions: CaptionPanel(editor: editor)
                     case .sound: SoundPanel(editor: editor)
+                    case .notes: AnnotationPanel(editor: editor)
                     case .cover: CoverPanel(editor: editor)
                     }
                 }
@@ -76,6 +81,8 @@ struct Inspector: View {
             case .zoom: tab = .zoom
             case .camera: tab = .camera
             case .redaction: tab = .cover
+            case .caption: tab = .captions
+            case .annotation: tab = .notes
             default: break
             }
         }
@@ -89,13 +96,13 @@ extension EditorModel {
     }
 }
 
-private struct Heading: View {
+struct Heading: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(Tokens.Typography.headline).accessibilityAddTraits(.isHeader) }
 }
 
-private struct Note: View {
+struct Note: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(Tokens.Typography.caption).foregroundStyle(Tokens.Palette.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -372,6 +379,7 @@ private struct SoundPanel: View {
             Heading(L("Microphone"))
             SwitchRow(title: L("Mute"), isOn: editor.binding(\.audio.microphoneMuted))
             ValueSlider(title: L("Volume"), value: editor.binding(\.audio.microphoneVolume), range: 0...1, text: Fmt.percent).disabled(editor.edits.audio.microphoneMuted)
+            CleanVoiceRow(editor: editor)
             Divider()
         }
         if editor.project.media.system != nil {
@@ -381,6 +389,8 @@ private struct SoundPanel: View {
             if editor.project.media.microphone != nil { SwitchRow(title: L("Lower it while someone speaks"), isOn: editor.binding(\.audio.ducking)) }
             Divider()
         }
+        SilencePanel(editor: editor)
+        Divider()
         ValueSlider(title: L("Fade in"), value: editor.binding(\.audio.fadeIn), range: 0...5) { L("%@ s", Fmt.number($0)) }
         ValueSlider(title: L("Fade out"), value: editor.binding(\.audio.fadeOut), range: 0...5) { L("%@ s", Fmt.number($0)) }
     }

@@ -219,6 +219,7 @@ func describe(_ error: any Error) -> String {
     case .nothingToExport: L("There is nothing to export in this format. Choose another one.")
     case .gifTooLong: L("A GIF can last up to a minute. Trim the video or choose another format.")
     case .noAnswer: L("macOS did not answer when the recording was starting. Try again.")
+    case .speechUnavailable: L("This language cannot be turned into captions on this Mac.")
     case .cancelled: L("Cancelled")
     case nil: error.localizedDescription
     }

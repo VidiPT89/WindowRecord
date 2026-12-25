@@ -16,6 +16,8 @@ final class ExportQueue {
         let package: RecordingPackage
         let settings: ExportSettings
         let url: URL
+        /// Also writes the captions next to the video.
+        let savesCaptions: Bool
         let thumbnail: NSImage?
         fileprivate(set) var state = State.waiting
         fileprivate(set) var progress = 0.0
@@ -24,12 +26,13 @@ final class ExportQueue {
         fileprivate(set) var seconds = 0.0
         fileprivate var task: Task<Void, Never>?
 
-        init(name: String, project: Project, package: RecordingPackage, settings: ExportSettings, url: URL, thumbnail: NSImage?) {
+        init(name: String, project: Project, package: RecordingPackage, settings: ExportSettings, url: URL, savesCaptions: Bool, thumbnail: NSImage?) {
             self.name = name
             self.project = project
             self.package = package
             self.settings = settings
             self.url = url
+            self.savesCaptions = savesCaptions
             self.thumbnail = thumbnail
         }
 
@@ -49,7 +52,7 @@ final class ExportQueue {
     var pending: Int { jobs.filter { !$0.isOver }.count }
 
     @discardableResult
-    func add(_ project: Project, package: RecordingPackage, settings: ExportSettings, to url: URL? = nil) throws -> Job {
+    func add(_ project: Project, package: RecordingPackage, settings: ExportSettings, savesCaptions: Bool = false, to url: URL? = nil) throws -> Job {
         let folder = AppSettings.shared.exportFolder
         if url == nil { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         let taken = Set(jobs.filter { !$0.isOver }.map(\.url))
@@ -60,7 +63,7 @@ final class ExportQueue {
             number += 1
             place = RecordingPackage.freeURL(name: name, extension: settings.format.fileExtension, in: folder)
         }
-        let job = Job(name: place.lastPathComponent, project: project, package: package, settings: settings, url: place, thumbnail: NSImage(contentsOf: package.thumbnailURL))
+        let job = Job(name: place.lastPathComponent, project: project, package: package, settings: settings, url: place, savesCaptions: savesCaptions, thumbnail: NSImage(contentsOf: package.thumbnailURL))
         jobs.insert(job, at: 0)
         next()
         return job
@@ -73,7 +76,7 @@ final class ExportQueue {
 
     func retry(_ job: Job) {
         remove(job)
-        _ = try? add(job.project, package: job.package, settings: job.settings, to: job.url)
+        _ = try? add(job.project, package: job.package, settings: job.settings, savesCaptions: job.savesCaptions, to: job.url)
     }
 
     /// Only forgets it. The exported file stays.
@@ -91,6 +94,10 @@ final class ExportQueue {
             do {
                 try await Exporter.export(job.project, package: job.package, settings: job.settings, to: job.url) { value in
                     Task { @MainActor in if value - job.progress > 0.004 || value == 1 { job.progress = max(job.progress, value) } }
+                }
+                if job.savesCaptions {
+                    let file = RecordingPackage.freeURL(name: job.url.deletingPathExtension().lastPathComponent, extension: "srt", in: job.url.deletingLastPathComponent())
+                    try Data(Captions.srt(job.project.edits.captions, on: job.project.edits.timeline).utf8).write(to: file, options: .atomic)
                 }
                 job.seconds = Date().timeIntervalSince(job.started ?? Date())
                 job.bytes = Int64((try? job.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)

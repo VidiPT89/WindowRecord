@@ -22,6 +22,7 @@ enum AppEnvironment {
     static let forcedAppearance = value("appearance")
     static let initialScreen = value("screen")
     static let initialSettingsTab = value("settingsTab")
+    static let initialInspectorTab = value("inspector")
 
     nonisolated(unsafe) static let defaults: UserDefaults = {
         guard isScratch else { return .standard }

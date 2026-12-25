@@ -123,6 +123,61 @@ struct AppFlowTests {
         #expect(model.library.items.first { $0.id == copy.id }?.project.isFavourite == true)
     }
 
+    @Test func captionsPausesTextAndCleanVoice() async throws {
+        try await ready()
+        let item = try #require(model.library.items.first { $0.project.media.microphone != nil })
+        model.library.duplicate(item)
+        let copy = try #require(model.library.items.first { $0.id != item.id && $0.project.name.hasPrefix(item.project.name) && $0.project.media.microphone != nil })
+        model.edit(copy)
+        let editor = try #require(model.editor)
+        await wait { editor.isReady && editor.microphoneWave != nil }
+        let voice = editor.package.url.appendingPathComponent("microphone.mov"), original = try hash(voice)
+
+        editor.change { $0.captions = [] }
+        editor.makeCaptions(language: "en-US")
+        await wait { editor.voiceWork == nil }
+        #expect(!editor.edits.captions.isEmpty && editor.problem == nil)
+        let count = editor.edits.captions.count
+        editor.undo()
+        #expect(editor.edits.captions.isEmpty)
+        editor.redo()
+        #expect(editor.edits.captions.count == count)
+
+        // The voice of the demo rests between phrases.
+        editor.findSilences(minimum: 0.4, keepsClicks: false)
+        let found = try #require(editor.silences)
+        #expect(!found.isEmpty)
+        let saving = editor.silenceSaving, before = editor.timeline.outputDuration
+        #expect(saving > 0.3)
+        editor.removeSilences()
+        #expect(editor.silences == nil && abs(before - editor.timeline.outputDuration - saving) < 0.001)
+        editor.undo()
+        #expect(editor.timeline.outputDuration == before)
+        editor.redo()
+
+        editor.addAnnotation(.text)
+        guard case .annotation(let id) = editor.selection else { Issue.record("the text is not selected"); return }
+        editor.change { edits in edits.annotations[edits.annotations.firstIndex { $0.id == id }!].text = "Olá" }
+        editor.addAnnotation(.arrow)
+        editor.deleteSelection()
+        #expect(editor.edits.annotations.map(\.text) == ["Olá"])
+
+        editor.setCleanVoice(true)
+        await wait { editor.voiceWork == nil }
+        #expect(editor.edits.audio.cleanVoice || editor.problem != nil)
+        #expect(try hash(voice) == original)
+        editor.saveNow()
+        #expect(try editor.package.load().edits == editor.edits)
+
+        let job = try model.exports.add(editor.project, package: editor.package, settings: ExportSettings(format: .mp4, resolution: .p720, frameRate: 30, quality: 0.4), savesCaptions: true)
+        await wait(60) { job.isOver }
+        #expect(job.state == .done)
+        let text = try String(contentsOf: job.url.deletingPathExtension().appendingPathExtension("srt"), encoding: .utf8)
+        #expect(text.hasPrefix("1\n00:00:") && text.contains(" --> "))
+        #expect(abs(try await AVURLAsset(url: job.url).load(.duration).seconds - editor.timeline.outputDuration) < 0.1)
+        model.closeEditor()
+    }
+
     @Test func interruptedRecordingIsOffered() async throws {
         try await ready()
         let item = try #require(model.library.items.first)

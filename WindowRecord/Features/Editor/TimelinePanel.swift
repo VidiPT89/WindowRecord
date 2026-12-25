@@ -13,17 +13,24 @@ struct TimelinePanel: View {
     private var perSecond: CGFloat { laneWidth / max(editor.duration, 0.1) }
 
     private var hasDrawings: Bool { !editor.events.drawings.isEmpty }
+    private var tracksHeight: CGFloat {
+        let edits = editor.edits
+        let extra = [editor.hasPicture, hasCamera, hasDrawings, !edits.captions.isEmpty, !edits.annotations.isEmpty, !edits.redactions.isEmpty].filter { $0 }.count
+        return Self.ruler + Tokens.Space.xs + Tokens.Size.clipTrack + CGFloat(extra) * (Tokens.Size.track + Tokens.Space.xs)
+    }
     private var hasCamera: Bool { editor.project.media.camera != nil }
 
     var body: some View {
         VStack(spacing: Tokens.Space.xs) {
-            HStack(alignment: .top, spacing: Tokens.Space.xs) {
+            ScrollView(.vertical) { HStack(alignment: .top, spacing: Tokens.Space.xs) {
                 VStack(spacing: Tokens.Space.xs) {
                     Color.clear.frame(height: Self.ruler)
                     label("film", L("Video")).frame(height: Tokens.Size.clipTrack)
                     if editor.hasPicture { label("plus.magnifyingglass", L("Zoom")).frame(height: Tokens.Size.track) }
                     if hasCamera { label("video", L("Camera")).frame(height: Tokens.Size.track) }
                     if hasDrawings { label("scribble", L("Drawings")).frame(height: Tokens.Size.track) }
+                    if !editor.edits.captions.isEmpty { label("captions.bubble", L("Captions")).frame(height: Tokens.Size.track) }
+                    if !editor.edits.annotations.isEmpty { label("textformat", L("Text and arrows")).frame(height: Tokens.Size.track) }
                     if !editor.edits.redactions.isEmpty { label("eye.slash", L("Hidden parts")).frame(height: Tokens.Size.track) }
                 }
                 .frame(width: Tokens.Size.trackLabel)
@@ -52,6 +59,24 @@ struct TimelinePanel: View {
                                 .frame(height: Tokens.Size.track)
                             }
                             if hasDrawings { DrawingTrack(editor: editor, perSecond: perSecond).frame(height: Tokens.Size.track) }
+                            if !editor.edits.captions.isEmpty {
+                                BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.captions.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.text, selection: .caption($0.id)) },
+                                           tint: Tokens.Palette.lens, name: L("Caption"), allowsOverlap: false) { id, start, end, edits in
+                                    guard let index = edits.captions.firstIndex(where: { $0.id == id }) else { return }
+                                    edits.captions[index].start = start
+                                    edits.captions[index].end = end
+                                } create: { editor.addCaption(at: $0) }
+                                .frame(height: Tokens.Size.track)
+                            }
+                            if !editor.edits.annotations.isEmpty {
+                                BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.annotations.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.kind == .text ? $0.text : $0.kind.title, selection: .annotation($0.id)) },
+                                           tint: Tokens.Palette.record, name: L("Text and arrows"), allowsOverlap: true) { id, start, end, edits in
+                                    guard let index = edits.annotations.firstIndex(where: { $0.id == id }) else { return }
+                                    edits.annotations[index].start = start
+                                    edits.annotations[index].end = end
+                                } create: { editor.addAnnotation(.text, at: $0) }
+                                .frame(height: Tokens.Size.track)
+                            }
                             if !editor.edits.redactions.isEmpty {
                                 BlockTrack(editor: editor, perSecond: perSecond, items: editor.edits.redactions.map { .init(id: $0.id, start: $0.start, end: $0.end, title: $0.style == .solid ? L("Solid") : L("Blur"), selection: .redaction($0.id)) },
                                            tint: Tokens.Palette.amber, name: L("Hidden part"), allowsOverlap: true) { id, start, end, edits in
@@ -74,7 +99,10 @@ struct TimelinePanel: View {
                     pinchStart = from
                     zoom = min(max(from * value.magnification, 1), max(1, editor.duration / 3))
                 }.onEnded { _ in pinchStart = nil })
-            }
+            } }
+            // With many tracks the picture keeps its room, and the tracks scroll.
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(tracksHeight, 236))
             HStack {
                 Text(L("Drag the ends to trim. Double-click the zoom track to add a zoom.")).font(Tokens.Typography.caption).foregroundStyle(Tokens.Palette.secondary).lineLimit(1)
                 Spacer()
@@ -100,7 +128,7 @@ struct TimelinePanel: View {
     static func snap(_ time: Double, editor: EditorModel, perSecond: CGFloat, ignoring id: UUID? = nil) -> Double {
         let edits = editor.edits
         var edges = [0, editor.duration, editor.playhead, edits.timeline.trimStart, edits.timeline.trimEnd] + editor.events.markers + edits.timeline.segments.map(\.start)
-        for (blockID, start, end) in edits.zooms.map({ ($0.id, $0.start, $0.end) }) + edits.cameraBlocks.map({ ($0.id, $0.start, $0.end) }) + edits.redactions.map({ ($0.id, $0.start, $0.end) }) where blockID != id {
+        for (blockID, start, end) in edits.zooms.map({ ($0.id, $0.start, $0.end) }) + edits.cameraBlocks.map({ ($0.id, $0.start, $0.end) }) + edits.redactions.map({ ($0.id, $0.start, $0.end) }) + edits.captions.map({ ($0.id, $0.start, $0.end) }) + edits.annotations.map({ ($0.id, $0.start, $0.end) }) where blockID != id {
             edges += [start, end]
         }
         let reach = 7 / Double(perSecond)
@@ -173,6 +201,7 @@ private struct ClipTrack: View {
         ZStack(alignment: .topLeading) {
             Film(editor: editor).clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.small + 2))
             ForEach(timeline.segments) { segment in piece(segment) }
+            ForEach(editor.silences ?? []) { silence($0) }
             shade(from: 0, to: timeline.trimStart)
             shade(from: timeline.trimEnd, to: editor.duration)
             TrimHandle(editor: editor, perSecond: perSecond, isStart: true)
@@ -203,6 +232,25 @@ private struct ClipTrack: View {
         .accessibilityValue([Fmt.spoken(segment.length), segment.isRemoved ? L("Removed") : "\(Fmt.number(segment.speed, digits: 2))×"].joined(separator: ", "))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { editor.selection = .segment(segment.id) }
+    }
+
+    /// A pause that is about to be cut. A click keeps it, another gives it back.
+    private func silence(_ cut: SilenceCut) -> some View {
+        Button {
+            guard let index = editor.silences?.firstIndex(where: { $0.id == cut.id }) else { return }
+            editor.silences?[index].isAccepted.toggle()
+        } label: {
+            RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Tokens.Palette.amber.opacity(cut.isAccepted ? 0.5 : 0.08))
+                .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.small).strokeBorder(Tokens.Palette.amber, style: StrokeStyle(lineWidth: 1.5, dash: cut.isAccepted ? [] : [4, 3])) }
+                .overlay { Image(systemName: cut.isAccepted ? "scissors" : "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Tokens.Palette.paper) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: max(4, CGFloat(cut.range.upperBound - cut.range.lowerBound) * perSecond), height: Tokens.Size.clipTrack)
+        .offset(x: CGFloat(cut.range.lowerBound) * perSecond)
+        .help(cut.isAccepted ? L("Keep this pause") : L("Cut this pause"))
+        .accessibilityLabel(cut.isAccepted ? L("Keep this pause") : L("Cut this pause"))
+        .accessibilityValue(Fmt.spoken(cut.range.lowerBound))
     }
 
     @ViewBuilder private func shade(from start: Double, to end: Double) -> some View {
